@@ -1,0 +1,28 @@
+# Sıradan apply korumaları, iki adımlı giriş AÇIK sunucuda (docs/design/2fa-knock.md §4.4). harden.yml pre_tasks'ta, hiçbir rol çalışmadan.
+# Durum dosyası yoksa hiçbir şeyi değiştirmez ve durdurmaz. --check (önizleme) hiçbir zaman durdurulmaz.
+- name: Read the two-step login state
+  ansible.builtin.include_tasks:
+    file: access2fa_state.yml
+    apply:
+      tags: [always]
+  tags: [always]
+
+- name: Refuse to continue while a two-step login change waits for confirmation
+  ansible.builtin.fail:
+    msg: >-
+      İki adımlı giriş için onay bekleyen bir değişiklik var: geri alma sayacı çalışıyor. Yeni bir koşu sayacı yenilerdi; hiçbir şey
+      değiştirilmedi. Önce yeni bir girişle onaylayın ya da geri alın (rollback_now), ya da süre dolana kadar bekleyin (durum: rollback_status).
+  when: hardening_access2fa_pending | bool and not ansible_check_mode
+  tags: [always]
+
+- name: Refuse to change access without the safety net while two-step login is on
+  ansible.builtin.fail:
+    msg: >-
+      Bu sunucuda iki adımlı giriş açık: ufw, ssh ya da PAM değişirken yeni bağlantıyla doğrulama yapılamaz, tek güvence geri alma
+      ağıdır. hardening_rollback_enabled=false ile devam edilmez; hiçbir şey değiştirilmedi.
+  when:
+    - hardening_access2fa_active | bool
+    - hardening_run_rollback_window | default(true) | bool
+    - not (hardening_rollback_enabled | default(true) | bool)
+    - not ansible_check_mode
+  tags: [always]

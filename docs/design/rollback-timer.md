@@ -113,7 +113,14 @@ dosyaları henüz hiçbir rol yazmaz; 2FA'sız sunucuda geri alma davranışı d
 `hardening-rollback changed`: erişim dosyalarını (sshd drop-in, ufw dosyaları ve açık/kapalı durumu, PAM `common-*`, faillock ayarı ve
 profilleri, Proxmox `cluster.fw`, üç 2FA dosyası) arm anındaki yedekle karşılaştırır; farkları `fark: <yol>` satırlarıyla, sonucu son satırda
 `changed=yes|no|unknown` olarak yazar. Armed değilse ya da yedek eksik/eski sürümse `unknown`: çağıran bunu "değişti" saymalıdır. Hiçbir şeyi
-değiştirmez. Henüz hiçbir playbook çağırmaz.
+değiştirmez.
+
+**Sıradan apply, 2FA açık sunucuda** (`access2fa.state` içinde `totp=yes`; durum dosyası yoksa davranış aynıdır):
+- `hardening_verify_access` yeni bağlantı açmaz (kontrol makinesi kodu bilmez); `changed=no` ise disarm eder, değilse sayaç çalışır ve koşu uyarıyla
+  biter. Güvenlik ağı kullanılamıyorsa eski sil/kapat geri alma yolu çalışmaz.
+- Onay bekleyen değişiklik varken (`hardening-rollback pending` → `pending=yes`) ya da `hardening_rollback_enabled=false` iken `harden.yml` hiçbir
+  rol çalışmadan durur; `--check` durdurulmaz.
+- `disarm` onay bekleyen değişiklikte reddedilir (çıkış 4); yalnız yeni girişle onaylayan eylem `disarm --confirmed` kullanır. `restore` serbesttir.
 
 Yeniden başlatmada zamanlayıcı baştan sayar; arm anındaki açılış kimliği saklanır ve kimlik değiştiyse `status` `remaining_seconds=unknown` yazar.
 

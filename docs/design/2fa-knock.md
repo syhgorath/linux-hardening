@@ -57,7 +57,7 @@ yapılandırmasında `flush ruleset` yok; üst/bulut firewall knock portlarını
 ## 4. Sunucu tarafı
 
 ### 4.1 İlke: sıradan apply 2FA/knock'u ne açar ne kapatır
-Sunucudaki durum dosyası (`/etc/linux-hardening/access2fa.state`, 0644, **sır içermez**) tek gerçektir. Vars'ta `false` olması korumayı
+Sunucudaki durum dosyası (`/etc/linux-hardening/access2fa.state`, 0644, **sır içermez**; 2FA açıkken `totp=yes` satırı) tek gerçektir. Vars'ta `false` olması korumayı
 kaldırmaz; kapatma yalnız `access2fa_disable` / `access2fa_knock_disable` eylemleriyle ya da konsol komutuyla.
 
 ### 4.2 TOTP (aşama 1)
@@ -98,7 +98,8 @@ kaldırmaz; kapatma yalnız `access2fa_disable` / `access2fa_knock_disable` eyle
 | B6 | 1 ve 2 | `hardening-rollback` | Aşama 1: PAM `sshd`, drop-in, durum dosyası. Aşama 2: knockd, kapı birimi/tablosu, sshd birim drop-in'i yedekte yok | Aşamasıyla genişletilir |
 | B7 | 1 | `rollback_disarm` | Onay kanıtını atlatır | `pending` 2FA değişikliğinde reddeder; `rollback_now` serbest |
 
-Onay beklerken yeni `apply` ya da `access2fa_apply` reddedilir (geri sayım yenilenmesin).
+Onay beklerken yeni `apply` ya da `access2fa_apply` reddedilir (geri sayım yenilenmesin). Sunucudaki betik eski sürümse (`pending`
+komutu yok) ret yalnız sayaç kurulu iken uygulanır; yoksa betik hiç güncellenemez ve sunucu kalıcı olarak reddedilirdi (LAB'da bulundu).
 
 ### 4.5 Onayın kanıtı
 Root olarak; biri eksikse reddedilir:
@@ -185,7 +186,7 @@ kilitlidir. Kurulumdan önce: `passwd -S` ile parola var mı (önizleme), kayıt
 | `access2fa_knock` | 2 | changes-config | yes-no | - | `secret_input: "knock_sequence"` |
 | `access2fa_knock_disable` | 2 | changes-config | type-server-name | - | - |
 
-`rollback_status` / `rollback_now` mevcut eylemlerdir. Durum anahtarları: aşama 1 `totp` (`true`/`false`, ayar karşılaştırması için),
+`rollback_status` / `rollback_now` mevcut eylemlerdir. Durum anahtarları: aşama 1 `totp` (`yes`/`no`, KeyLab ayar karşılaştırması),
 `pending`; aşama 2 ek `knock`, `gate`, `knockd`. Kart: aşama 1'de tek ayar (`totp`), aşama 2'de `knock` ayarı eklenir;
 `apply_via: ["access2fa_apply"]`, durum `access2fa_status`. `hardening_rollback_enabled=false` iken uygulama reddedilir.
 `hardening_ssh_kbdinteractive` anlamı değişmez.
@@ -237,7 +238,7 @@ misafir mod dizisi **gerekmez**. Mevcut ortak oturum (`TWOFA=yes`, #365) kullan�
 | **Aşama 1: yalnız TOTP** | | | |
 | 1.0 | LAB denemesi (§9) ✅ | - | Kod yok |
 | 1.1 | Geri alma genişletmesi (PAM `sshd`, drop-in, durum) + `changed` (kod yazıldı, LAB'da denendi) | - | Kilit |
-| 1.2 | Sıradan apply korumaları (B1-B3, B7) | - | Kilit |
+| 1.2 | Sıradan apply korumaları (B1-B3, B7) (kod yazıldı, LAB'da denendi) | - | Kilit |
 | 1.3 | `status`, `prepare`, `preview` (parola denetimi dahil) | - | Düşük |
 | 1.4 | `enroll` betiği + `hardening-access2fa off` kurtarma betiği | K1 | Sır |
 | 1.5 | `apply`, `confirm`, `disable` | K2 | Kilit |

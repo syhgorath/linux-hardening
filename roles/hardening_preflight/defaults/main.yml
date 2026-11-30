@@ -26,3 +26,6 @@ hardening_rpi_markers:
   - /boot/firmware/config.txt
 # true: Raspberry Pi'de de usb-storage engeli uygulanır (varsayılan false: Pi USB diskten/SSD'den açılır ya da USB depolama kullanır, engel erişimi keser).
 hardening_rpi_strict: false
+# İç ayarlar (testlerde değiştirilir): iki adımlı giriş durum dosyası ve geri alma ağının sayaç işareti (tasks/access2fa_state.yml; docs/design/2fa-knock.md).
+hardening_access2fa_state_path: /etc/linux-hardening/access2fa.state
+hardening_rollback_armed_path: /var/lib/hardening-rollback/armed
