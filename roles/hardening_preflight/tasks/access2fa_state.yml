@@ -1,0 +1,50 @@
+# İki adımlı giriş (docs/design/2fa-knock.md) sunucuda açık mı ve onay bekleyen değişiklik var mı. SALT OKUNUR; --check'te de çalışır.
+# Sonuç: hardening_access2fa_active, hardening_access2fa_pending (bool). Tek gerçek sunucudaki durum dosyasıdır: değişkenler korumayı kaldırmaz.
+# preflight'ta durur (rollback rolünde değil): her etiketle çalışır, geri alma rolü yalnız ufw/ssh/pam etiketlerinde seçilmeli. verify_access de bunu alır.
+- name: Look for the two-step login state file
+  ansible.builtin.stat:
+    path: "{{ hardening_access2fa_state_path }}"
+    get_checksum: false
+  register: hardening_access2fa_stat
+  check_mode: false
+
+- name: Read the two-step login state file
+  ansible.builtin.slurp:
+    src: "{{ hardening_access2fa_state_path }}"
+  register: hardening_access2fa_file
+  check_mode: false
+  when: hardening_access2fa_stat.stat.exists
+
+- name: Look for the rollback script (two-step login)
+  ansible.builtin.stat:
+    path: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }}"
+    get_checksum: false
+  register: hardening_access2fa_script
+  check_mode: false
+
+- name: Remember whether two-step login is on
+  ansible.builtin.set_fact:
+    hardening_access2fa_active: "{{ 'content' in hardening_access2fa_file and 'totp=yes' in (hardening_access2fa_file.content | b64decode).splitlines() }}"
+
+# Sunucudaki betik eski sürümse `pending` komutu yoktur (çıkış 2); betik ancak arm sırasında güncellenir. Bu yüzden komut başarısız olursa
+# yalnız 2FA açık VE sayaç kurulu (armed) iken "bekliyor" sayılır: kurulu değilken reddetmek eski betikli sunucuyu sonsuza dek kilitlerdi.
+- name: Ask whether a two-step login change waits for confirmation
+  ansible.builtin.command: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }} pending"
+  register: hardening_access2fa_pending_raw
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: hardening_access2fa_script.stat.exists
+
+- name: Look for the armed marker (two-step login)
+  ansible.builtin.stat:
+    path: "{{ hardening_rollback_armed_path }}"
+    get_checksum: false
+  register: hardening_access2fa_armed
+  check_mode: false
+
+- name: Remember whether a change waits for confirmation
+  ansible.builtin.set_fact:
+    hardening_access2fa_pending: >-
+      {{ (hardening_access2fa_pending_raw.stdout | default('')) == 'pending=yes'
+         or (hardening_access2fa_active | bool and (hardening_access2fa_pending_raw.rc | default(0)) != 0 and hardening_access2fa_armed.stat.exists) }}

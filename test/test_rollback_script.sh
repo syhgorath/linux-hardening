@@ -307,7 +307,7 @@ fa_setup() {   # pam_setup + sshd PAM dosyasi (2FA YOK)
   printf '@include common-auth\n' > "$R/etc/pam.d/sshd"
   FAP="$R/etc/pam.d/sshd"; FAD="$R/etc/ssh/sshd_config.d/00-access-2fa.conf"; FAS="$R/etc/linux-hardening/access2fa.state"
 }
-fa_on() { printf '%s\n' "$MARKED" > "$FAP"; printf 'AuthenticationMethods publickey,keyboard-interactive\n' > "$FAD"; printf 'totp=true\n' > "$FAS"; }
+fa_on() { printf '%s\n' "$MARKED" > "$FAP"; printf 'AuthenticationMethods publickey,keyboard-interactive\n' > "$FAD"; printf 'totp=yes\n' > "$FAS"; }
 echo "-- 11a) ilk kurulum geri alinir: PAM eski hali, drop-in ve durum dosyasi silinir"
 fa_setup; hr arm >/dev/null; fa_on; out=$(hr restore); rc=$?
 expect_eq "cikis 0" "0" "$rc"
@@ -319,7 +319,7 @@ echo "-- 11b) 2FA aciktiyken kapatma geri alinir: acik hali geri gelir"
 fa_setup; fa_on; hr arm >/dev/null; printf '@include common-auth\n' > "$FAP"; rm -f "$FAD" "$FAS"; hr restore >/dev/null
 file_eq "isaretli PAM satiri geri geldi" "$FAP" "$MARKED"
 file_eq "drop-in geri geldi" "$FAD" "AuthenticationMethods publickey,keyboard-interactive"
-file_eq "durum dosyasi geri geldi" "$FAS" "totp=true"
+file_eq "durum dosyasi geri geldi" "$FAS" "totp=yes"
 echo "-- 11c) 2FA HIC yok: apply sirasinda degisen pam.d/sshd (paket guncellemesi) EZILMEZ"
 fa_setup; hr arm >/dev/null; printf 'PAKET-GUNCELLEDI\n' > "$FAP"; out=$(hr restore)
 file_eq "pam.d/sshd'ye dokunulmadi" "$FAP" "PAKET-GUNCELLEDI"
@@ -329,9 +329,9 @@ fa_setup; hr arm >/dev/null; printf '%s\n' "$MARKED" > "$FAP"; hr restore >/dev/
 file_eq "isaretten tanindi" "$FAP" "@include common-auth"
 fa_setup; printf '%s\n' "$MARKED" > "$FAP"; hr arm >/dev/null; printf '@include common-auth\n' > "$FAP"; hr restore >/dev/null
 file_eq "yedekteki isaretten tanindi" "$FAP" "$MARKED"
-fa_setup; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; printf 'totp=true\n' > "$FAS"; hr restore >/dev/null
+fa_setup; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; printf 'totp=yes\n' > "$FAS"; hr restore >/dev/null
 file_eq "durum dosyasindan tanindi" "$FAP" "@include common-auth"
-fa_setup; printf 'totp=true\n' > "$FAS"; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; rm -f "$FAS"; hr restore >/dev/null
+fa_setup; printf 'totp=yes\n' > "$FAS"; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; rm -f "$FAS"; hr restore >/dev/null
 file_eq "yedekteki durum dosyasindan tanindi" "$FAP" "@include common-auth"
 echo "-- 11e) sshd -t, 2FA drop-in geri alindiktan SONRA calisir"
 cp "$BIN/sshd" "$TMP/sshd.orig"
@@ -345,9 +345,9 @@ if log_has "sshd -t dropin=yok" && log_lacks "sshd -t dropin=var"; then ok "sshd
 cp "$TMP/sshd.orig" "$BIN/sshd"
 echo "-- 11f) eski surumun yedegi (2FA yedegi yok): restore 2FA dosyalarina dokunmaz"
 fa_setup; hr arm >/dev/null; rm -rf "$R/var/lib/hardening-rollback/access2fa"; fa_on; hr restore >/dev/null
-file_eq "pam.d/sshd dokunulmadi" "$FAP" "$MARKED"; file_eq "durum dosyasi duruyor" "$FAS" "totp=true"
-echo "-- 11g) disarm: onayli 2FA KORUNUR, yedek silinir"
-fa_setup; hr arm >/dev/null; fa_on; hr disarm >/dev/null
+file_eq "pam.d/sshd dokunulmadi" "$FAP" "$MARKED"; file_eq "durum dosyasi duruyor" "$FAS" "totp=yes"
+echo "-- 11g) onayli disarm: 2FA KORUNUR, yedek silinir"
+fa_setup; hr arm >/dev/null; fa_on; hr disarm --confirmed >/dev/null
 file_eq "onayli PAM satiri korundu" "$FAP" "$MARKED"
 absent "2FA yedegi silindi" "$R/var/lib/hardening-rollback/access2fa"
 
@@ -408,4 +408,32 @@ expect_eq "yeniden arm sonrasi yine sayi" "$PFX armed=yes timer=active remaining
 hr disarm >/dev/null; absent "disarm acilis kimligini siler" "$R/var/lib/hardening-rollback/armed-boot"
 setup; HR_BOOT_ID="$TMP/yok-boot" HR_NOW=1000 hr arm >/dev/null
 expect_eq "acilis kimligi okunamiyorsa eski davranis" "$PFX armed=yes timer=active remaining_seconds=212 timeout_seconds=300" "$(HR_BOOT_ID="$TMP/yok-boot" HR_NOW=1088 hr status)"
+echo "-- 14) iki adimli giris onayi: pending ve disarm reddi (cikis 4)"
+ARMF() { printf '%s' "$R/var/lib/hardening-rollback/armed"; }
+refused() { # ad
+  out=$(hr disarm); rc=$?
+  if [ "$rc" = 4 ] && [ -e "$(ARMF)" ] && [ -e "$R/var/lib/hardening-rollback/access2fa/present" ]; then ok "$1: disarm cikis 4, armed ve yedek duruyor"; else bad "$1: disarm reddedilmedi (rc=$rc $out)"; fi
+  expect_contains "  mesaj" "$out" "disarm REDDEDILDI"
+  expect_eq "  pending=yes" "pending=yes" "$(hr pending)"
+}
+allowed() { # ad
+  expect_eq "$1: pending=no" "pending=no" "$(hr pending)"
+  out=$(hr disarm); rc=$?
+  if [ "$rc" = 0 ] && [ ! -e "$(ARMF)" ]; then ok "  disarm serbest"; else bad "$1: disarm reddedildi (rc=$rc $out)"; fi
+}
+fa_setup; hr arm >/dev/null; echo x >> "$R/etc/pam.d/common-auth"; allowed "2FA yok, dosya degisti (eski davranis)"
+fa_setup; fa_on; hr arm >/dev/null; allowed "2FA acik, hicbir sey degismedi"
+fa_setup; fa_on; hr arm >/dev/null; echo x >> "$R/etc/ufw/user.rules"; refused "2FA acik, ufw degisti"
+fa_setup; hr arm >/dev/null; fa_on; refused "ilk kurulum (arm aninda kapali, simdi acik)"
+fa_setup; fa_on; hr arm >/dev/null; rm -f "$FAS"; refused "kapatma bekliyor (arm aninda acik, durum dosyasi silindi)"
+fa_setup; printf 'totp=no\n' > "$FAS"; hr arm >/dev/null; echo x >> "$R/etc/ufw/user.rules"; allowed "durum totp=no (kapali)"
+fa_setup; fa_on; hr arm >/dev/null; rm -rf "$R/var/lib/hardening-rollback/access2fa/present"
+expect_eq "2FA acik, yedek eksik (bilinmiyor): bekliyor sayilir" "pending=yes" "$(hr pending)"
+fa_setup; fa_on; expect_eq "armed degil: pending=no" "pending=no" "$(hr pending)"
+out=$(hr disarm); rc=$?; expect_eq "armed degilken disarm 0" "0" "$rc"
+fa_setup; hr arm >/dev/null; fa_on; out=$(hr disarm --confirmed); rc=$?
+expect_eq "onayli disarm (--confirmed) serbest" "0" "$rc"; file_eq "  2FA korundu" "$FAS" "totp=yes"
+fa_setup; hr arm >/dev/null; fa_on; out=$(hr disarm --zorla); rc=$?; expect_eq "baska secenek onay SAYILMAZ" "4" "$rc"
+out=$(hr restore); rc=$?; expect_eq "bekleyen degisiklikte restore (rollback_now) serbest" "0" "$rc"
+absent "  2FA geri alindi" "$FAS"
 finish

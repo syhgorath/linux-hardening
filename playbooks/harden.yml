@@ -23,6 +23,14 @@
         apply:
           tags: [always]
       tags: [always]
+    # İki adımlı giriş açık sunucuda: onay bekleyen değişiklik varsa ya da güvenlik ağı kapalıysa hiçbir rol çalışmadan durur.
+    - name: İki adımlı giriş korumaları
+      ansible.builtin.include_role:
+        name: hardening_preflight
+        tasks_from: access2fa
+        apply:
+          tags: [always]
+      tags: [always]
     # SSHPOCKET_PROGRESS için açık alanların sıralı listesi (callback_plugins/sshpocket_progress.py okur). Sıra ve ad roles: ile AYNI olmalı
     # (test_ilerleme.py denetler); rollback altyapıdır, listede yok. "Açık" = alan anahtarı/koşulu açık; rolün iç atlamaları saymaz.
     - name: İlerleme planı (açık alanlar)

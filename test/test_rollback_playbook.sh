@@ -57,4 +57,9 @@ chmod +x "$TMP/disarm-armed" "$TMP/disarm-degil"
 disarm_recap() { ap -i "$TESTDIR/inventory-local.yml" "$PB" --tags disarm -e "hardening_rollback_ctl_path=$1" 2>&1 | grep -E 'changed=' | sed -E 's/.*(changed=[0-9]+).*/\1/'; }
 expect_eq "disarm armed iken: changed=1" "changed=1" "$(disarm_recap "$TMP/disarm-armed")"
 expect_eq "disarm armed degilken: changed=0" "changed=0" "$(disarm_recap "$TMP/disarm-degil")"
+# disarm onay bekleyen 2FA degisikliginde reddedilirse (cikis 4) playbook basarisiz olur ve nedeni gosterir
+printf '#!/bin/sh\necho "HATA: iki adimli giris degisikligi onay bekliyor; disarm REDDEDILDI"\nexit 4\n' > "$TMP/disarm-ret"; chmod +x "$TMP/disarm-ret"
+out=$(ap -i "$TESTDIR/inventory-local.yml" "$PB" --tags disarm -e "hardening_rollback_ctl_path=$TMP/disarm-ret")
+expect_contains "disarm reddi: playbook basarisiz" "$out" "failed=1"
+expect_contains "  nedeni gorunur" "$out" "disarm REDDEDILDI"
 finish

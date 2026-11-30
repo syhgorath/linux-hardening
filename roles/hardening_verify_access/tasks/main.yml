@@ -7,6 +7,12 @@
 - name: Verify access after ssh/ufw changes
   when: not ansible_check_mode
   block:
+    # İki adımlı giriş açık sunucuda kontrol makinesi kodu bilmediği için yeni bağlantı açılamaz (docs/design/2fa-knock.md §4.4).
+    - name: Read the two-step login state
+      ansible.builtin.include_role:
+        name: hardening_preflight
+        tasks_from: access2fa_state
+
     - name: Flush pending handlers (sshd reload burada uygulanır)
       ansible.builtin.meta: flush_handlers
 
@@ -28,7 +34,9 @@
         search_regex: "SSH-2.0"
         connect_timeout: 8
         timeout: 20
-      when: hardening_ssh_kbdinteractive | default(false)
+      when:
+        - not (hardening_access2fa_active | bool)
+        - hardening_ssh_kbdinteractive | default(false)
 
     - name: Open a NEW SSH connection from the controller (BatchMode, çoklama yok)
       delegate_to: localhost
@@ -52,7 +60,9 @@
       retries: 2
       delay: 3
       until: hardening_verify_access_new_connection.rc == 0
-      when: not (hardening_ssh_kbdinteractive | default(false))
+      when:
+        - not (hardening_access2fa_active | bool)
+        - not (hardening_ssh_kbdinteractive | default(false))
 
     # Ek TCP portları (ör. Proxmox web arayüzü 8006): kontrol makinesinden YENİ bağlantı kurulabilmeli. Varsayılan boş = atlanır.
     - name: Verify extra TCP ports from the controller
@@ -65,15 +75,35 @@
         timeout: 20
       loop: "{{ hardening_verify_access_tcp_ports | default([]) }}"
 
-    - name: Disarm rollback safety net (erişim doğrulandı)
+    # 2FA açıkken doğrulama yerine karşılaştırma: erişim dosyaları arm yedeğiyle AYNIYSA disarm; değiştiyse (ya da bilinmiyorsa)
+    # sayaç çalışmaya devam eder ve yeni bir girişten onay gerekir. Güvenlik ağı kapalıysa preflight koşuyu zaten durdurur.
+    - name: Compare the access files with the state saved at arm time
+      ansible.builtin.command: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }} changed"
+      register: hardening_verify_access_changed
+      changed_when: false
+      when: hardening_access2fa_active | bool and hardening_rollback_enabled | default(true) | bool
+
+    - name: Say that the change waits for confirmation (sayaç çalışıyor)
+      ansible.builtin.debug:
+        msg: >-
+          UYARI: iki adımlı giriş açık ve erişim dosyaları değişti ({{ hardening_verify_access_changed.stdout_lines[:-1] | join(', ') }}).
+          Geri alma sayacı ÇALIŞIYOR: süre dolmadan yeni bir girişle onaylanmazsa bu değişiklikler geri alınır (kalan süre: rollback_status).
+      when:
+        - hardening_verify_access_changed.stdout_lines is defined
+        - hardening_verify_access_changed.stdout_lines | last != 'changed=no'
+
+    - name: Disarm rollback safety net (erişim doğrulandı ya da erişim dosyaları değişmedi)
       ansible.builtin.include_role:
         name: hardening_rollback
         tasks_from: disarm
+      when: >-
+        not (hardening_access2fa_active | bool)
+        or (hardening_verify_access_changed.stdout_lines | default(['changed=unknown']) | last) == 'changed=no'
 
   rescue:
     - name: Check rollback script is installed
       ansible.builtin.stat:
-        path: /usr/local/sbin/hardening-rollback
+        path: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }}"
       register: hardening_verify_access_rollback_script
 
     - name: ROLLBACK - restore previous state (hardening_rollback)
@@ -89,19 +119,25 @@
       ansible.builtin.file:
         path: /etc/ssh/sshd_config.d/00-hardening.conf
         state: absent
-      when: not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+      when:
+        - not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+        - not (hardening_access2fa_active | default(false) | bool)
 
     - name: ROLLBACK (eski davranış) - reload sshd
       ansible.builtin.systemd:
         name: "{{ hardening_ssh_service | default('ssh') }}"
         state: reloaded
-      when: not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+      when:
+        - not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+        - not (hardening_access2fa_active | default(false) | bool)
 
     - name: ROLLBACK (eski davranış) - disable ufw (kurallar silinmez, sadece firewall kapatılır)
       ansible.builtin.command: ufw --force disable
       changed_when: true
       failed_when: false
-      when: not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+      when:
+        - not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+        - not (hardening_access2fa_active | default(false) | bool)
 
     - name: Stop with a clear message (önceki duruma dönüldü)
       ansible.builtin.fail:
@@ -119,4 +155,15 @@
           sshd yeniden yüklendi, ufw kapatıldı (geri alma güvenlik ağı kurulu değildi). GERİ ALINMADI: kurulan
           paketler, sysctl, auditd, fail2ban, AIDE ve diğer roller. Erişimi elle doğrulayın; gerekirse Proxmox
           konsolu/snapshot kullanın.
-      when: not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+      when:
+        - not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+        - not (hardening_access2fa_active | default(false) | bool)
+
+    - name: Stop with a clear message (2FA açık, güvenlik ağı yok)
+      ansible.builtin.fail:
+        msg: >-
+          Doğrulama başarısız oldu ve geri alma ağı kullanılamıyor. İki adımlı giriş açık olduğu için eski geri alma yolu (sshd drop-in silme,
+          ufw kapatma) ÇALIŞTIRILMADI: hiçbir şey geri alınmadı. Erişimi konsoldan ya da açık oturumdan kontrol edin.
+      when:
+        - not (hardening_rollback_enabled | default(true) | bool and hardening_verify_access_rollback_script.stat.exists)
+        - hardening_access2fa_active | default(false) | bool

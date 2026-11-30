@@ -2,7 +2,9 @@
 # Ansible tarafından yönetilir (hardening_rollback). Elle düzenlemeyin.
 #
 #   hardening-rollback arm      önceki durumu yedekler (zaten armed ise yedeği korur), zamanlayıcıyı başlatır
-#   hardening-rollback disarm   değişiklik onaylandı: armed'ı ve yedeği siler, zamanlayıcıyı durdurur
+#   hardening-rollback disarm   değişiklik onaylandı: armed'ı ve yedeği siler, zamanlayıcıyı durdurur. İki adımlı giriş değişikliği onay
+#                               bekliyorsa REDDEDER (çıkış 4); yalnız yeni girişle onaylayan eylem `disarm --confirmed` kullanır
+#   hardening-rollback pending  iki adımlı giriş değişikliği onay bekliyor mu: pending=yes|no
 #   hardening-rollback restore  önceki duruma döner (zamanlayıcı bunu çağırır); armed değilse hiçbir şey yapmaz
 #   hardening-rollback status   durumu TEK satir olarak yazar (kararli anahtarlar; docs/design/rollback-timer.md 4.4)
 #   hardening-rollback changed  erişim dosyaları arm anındaki yedekle aynı mı: "fark: <yol>" satırları ve son satırda changed=yes|no|unknown
@@ -218,7 +220,27 @@ do_arm() {
   log "armed"
 }
 
+# durum dosyasinda 2FA acik mi (access2fa.state: "totp=yes" satiri)
+fa_active() { # dosya
+  [ -r "$1" ] && grep -qx 'totp=yes' "$1"
+}
+
+# Onay bekleyen 2FA degisikligi: armed, 2FA simdi ya da arm aninda acik ve erisim dosyalari degismis (emin olunamiyorsa da bekliyor)
+fa_pending() {
+  [ -e "$ARMED" ] || return 1
+  fa_active "$FA_STATE" || fa_active "$STATE/access2fa/state" || return 1
+  [ "$(do_changed | tail -n 1)" != "changed=no" ]
+}
+
+do_pending() {
+  if fa_pending; then echo "pending=yes"; else echo "pending=no"; fi
+}
+
 do_disarm() {
+  if [ "${1:-}" != "--confirmed" ] && fa_pending; then
+    log "HATA: iki adimli giris degisikligi onay bekliyor; disarm REDDEDILDI (yeni bir girisle onaylanir; geri almak icin: restore)"
+    return 4
+  fi
   was_armed=0
   [ -e "$ARMED" ] && was_armed=1
   rm -f "$ARMED" "$STATE/armed-boot" "$STATE/had-dropin" "$STATE/00-hardening.conf" "$STATE/ufw-active"
@@ -350,9 +372,10 @@ do_changed() {
 
 case "${1:-}" in
   arm) do_arm ;;
-  disarm) do_disarm ;;
+  disarm) do_disarm "${2:-}" ;;
+  pending) do_pending ;;
   restore) do_restore ;;
   status) do_status ;;
   changed) do_changed ;;
-  *) echo "kullanim: hardening-rollback arm|disarm|restore|status|changed" >&2; exit 2 ;;
+  *) echo "kullanim: hardening-rollback arm|disarm|restore|status|changed|pending" >&2; exit 2 ;;
 esac

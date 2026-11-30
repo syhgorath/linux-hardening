@@ -6,3 +6,5 @@
 hardening_rollback_enabled: true
 # Saniye (30..3600). Uzun bir koşuda yanlışlıkla tetiklenmesin diye ufw/ssh'tan hemen önce kurulur.
 hardening_rollback_timeout: 300
+# İç ayar (testlerde değiştirilir): disarm/restore görevlerinin çağırdığı kurulu betik.
+hardening_rollback_bin: /usr/local/sbin/hardening-rollback
