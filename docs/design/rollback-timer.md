@@ -104,6 +104,19 @@ Kalan süre, `armed` dosyasına `arm` sırasında yazılan bitiş zamanından (e
 ### 4.6 PAM kapsamı (v0.4.0 sonrası)
 Betik artık PAM'i de kapsar. `arm` anında yedeklenenler: `/etc/pam.d/common-{auth,account,password,session,session-noninteractive}`, `/var/lib/pam/*` (pam-auth-update durumu), `/usr/share/pam-configs/hardening-faillock` (varsa) ve `/etc/security/faillock.conf`. `restore` bunları **olduğu gibi** geri yazar; `pam-auth-update` ÇALIŞTIRMAZ (yığın bozuksa o da bozuk çalışabilir), sonradan eklenmiş `hardening-faillock` profilini siler, eski varsa eski içeriğini yazar ve `/run/faillock` altındaki kilit sayaçlarını temizler (geri alma kimseyi kilitli bırakmamalı). PAM, ssh/ufw adımlarından **önce** geri alınır: ssh/ufw adımı bir nedenle takılsa bile giriş yığını düzelmiş olur. `disarm` PAM yedeğini de siler, onaylanmış değişiklik korunur. Bu, `faillock` gibi PAM değiştiren rollerin kullanabileceği güvenlik ağıdır (`docs/design/pam-faillock.md`).
 
+### 4.5 İki adımlı giriş dosyaları ve `changed`
+Yedek ve geri alma kapsamına [2fa-knock.md](2fa-knock.md) aşama 1 dosyaları da girer: `/etc/ssh/sshd_config.d/00-access-2fa.conf`,
+`/etc/linux-hardening/access2fa.state` ve `/etc/pam.d/sshd`. PAM `sshd` dosyası **yalnız 2FA söz konusuysa** (satır işareti `# access2fa` ya da
+durum dosyası; şimdi veya arm anında) geri yazılır: 2FA'sız sunucuda apply sırasında paket güncellemesinin yazdığı dosya ezilmez. Bu
+dosyaları henüz hiçbir rol yazmaz; 2FA'sız sunucuda geri alma davranışı değişmez.
+
+`hardening-rollback changed`: erişim dosyalarını (sshd drop-in, ufw dosyaları ve açık/kapalı durumu, PAM `common-*`, faillock ayarı ve
+profilleri, Proxmox `cluster.fw`, üç 2FA dosyası) arm anındaki yedekle karşılaştırır; farkları `fark: <yol>` satırlarıyla, sonucu son satırda
+`changed=yes|no|unknown` olarak yazar. Armed değilse ya da yedek eksik/eski sürümse `unknown`: çağıran bunu "değişti" saymalıdır. Hiçbir şeyi
+değiştirmez. Henüz hiçbir playbook çağırmaz.
+
+Yeniden başlatmada zamanlayıcı baştan sayar; arm anındaki açılış kimliği saklanır ve kimlik değiştiyse `status` `remaining_seconds=unknown` yazar.
+
 ## 5. `--check`, idempotency, güvenlik
 - **`--check`:** arma/disarm atlanır; durum yedeği alınmaz; hiçbir şey değişmez.
 - **Idempotency:** arma/disarm `changed_when: false`; değişiklik yoksa timer hemen disarm edilir. Zaten

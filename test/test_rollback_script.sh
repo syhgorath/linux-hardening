@@ -55,6 +55,7 @@ setup() {   # temiz kok + varsayilan "once" durumu
   export HR_ROOT="$R" HR_UFW="$BIN/ufw" HR_SSHD="$BIN/sshd" HR_SYSTEMCTL="$BIN/systemctl"
   export HR_SSH_SERVICE=ssh HR_LOG="$TMP/calls.log" HR_UFW_ACTIVE="$TMP/ufw.active" HR_SSHD_FAIL="$TMP/sshd.fail"
   : > "$HR_LOG"; rm -f "$HR_UFW_ACTIVE" "$HR_SSHD_FAIL"
+  export HR_BOOT_ID="$TMP/boot_id"; echo acilis-A > "$HR_BOOT_ID"
 }
 hr() { "$TMP/hardening-rollback" "$@" 2>&1; }
 log_has() { grep -qF -- "$1" "$HR_LOG"; }
@@ -291,4 +292,120 @@ pve_setup; HR_UFW="$TMP/yok-ufw" hr arm >/dev/null; out=$(HR_UFW="$TMP/yok-ufw" 
 expect_not_contains "  ufw uyarisi yok" "$out" "ufw"
 expect_contains "  tamamlandi" "$out" "geri alma tamamlandi"
 out=$(hr foo); rc=$?; expect_eq "gecersiz komut cikis 2" "2" "$rc"; expect_contains "  kullanim" "$out" "kullanim:"
+echo "-- 11) iki adimli giris dosyalari: arm yedekler, restore ONCEKI haline dondurur"
+# ufw sahtesini 9e'deki bozuk surumden geri al
+cat > "$BIN/ufw" <<'F'
+#!/bin/sh
+echo "ufw $*" >> "$HR_LOG"
+if [ "$1" = status ]; then
+  if [ -e "$HR_UFW_ACTIVE" ]; then echo "Status: active"; else echo "Status: inactive"; fi
+fi
+F
+MARKED='auth required pam_google_authenticator.so # access2fa'
+fa_setup() {   # pam_setup + sshd PAM dosyasi (2FA YOK)
+  pam_setup; mkdir -p "$R/etc/linux-hardening"
+  printf '@include common-auth\n' > "$R/etc/pam.d/sshd"
+  FAP="$R/etc/pam.d/sshd"; FAD="$R/etc/ssh/sshd_config.d/00-access-2fa.conf"; FAS="$R/etc/linux-hardening/access2fa.state"
+}
+fa_on() { printf '%s\n' "$MARKED" > "$FAP"; printf 'AuthenticationMethods publickey,keyboard-interactive\n' > "$FAD"; printf 'totp=true\n' > "$FAS"; }
+echo "-- 11a) ilk kurulum geri alinir: PAM eski hali, drop-in ve durum dosyasi silinir"
+fa_setup; hr arm >/dev/null; fa_on; out=$(hr restore); rc=$?
+expect_eq "cikis 0" "0" "$rc"
+file_eq "pam.d/sshd onceki icerige dondu" "$FAP" "@include common-auth"
+absent "2FA drop-in silindi" "$FAD"; absent "durum dosyasi silindi" "$FAS"
+expect_contains "  PAM sshd mesaji" "$out" "/etc/pam.d/sshd onceki icerige donduruldu"
+absent "2FA yedegi temizlendi" "$R/var/lib/hardening-rollback/access2fa"
+echo "-- 11b) 2FA aciktiyken kapatma geri alinir: acik hali geri gelir"
+fa_setup; fa_on; hr arm >/dev/null; printf '@include common-auth\n' > "$FAP"; rm -f "$FAD" "$FAS"; hr restore >/dev/null
+file_eq "isaretli PAM satiri geri geldi" "$FAP" "$MARKED"
+file_eq "drop-in geri geldi" "$FAD" "AuthenticationMethods publickey,keyboard-interactive"
+file_eq "durum dosyasi geri geldi" "$FAS" "totp=true"
+echo "-- 11c) 2FA HIC yok: apply sirasinda degisen pam.d/sshd (paket guncellemesi) EZILMEZ"
+fa_setup; hr arm >/dev/null; printf 'PAKET-GUNCELLEDI\n' > "$FAP"; out=$(hr restore)
+file_eq "pam.d/sshd'ye dokunulmadi" "$FAP" "PAKET-GUNCELLEDI"
+expect_not_contains "  PAM sshd mesaji yok" "$out" "/etc/pam.d/sshd"
+echo "-- 11d) yalniz satir isareti (durum dosyasi yok) ya da yalniz durum dosyasi: PAM yine geri yazilir"
+fa_setup; hr arm >/dev/null; printf '%s\n' "$MARKED" > "$FAP"; hr restore >/dev/null
+file_eq "isaretten tanindi" "$FAP" "@include common-auth"
+fa_setup; printf '%s\n' "$MARKED" > "$FAP"; hr arm >/dev/null; printf '@include common-auth\n' > "$FAP"; hr restore >/dev/null
+file_eq "yedekteki isaretten tanindi" "$FAP" "$MARKED"
+fa_setup; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; printf 'totp=true\n' > "$FAS"; hr restore >/dev/null
+file_eq "durum dosyasindan tanindi" "$FAP" "@include common-auth"
+fa_setup; printf 'totp=true\n' > "$FAS"; hr arm >/dev/null; printf 'auth required pam_deny.so\n' > "$FAP"; rm -f "$FAS"; hr restore >/dev/null
+file_eq "yedekteki durum dosyasindan tanindi" "$FAP" "@include common-auth"
+echo "-- 11e) sshd -t, 2FA drop-in geri alindiktan SONRA calisir"
+cp "$BIN/sshd" "$TMP/sshd.orig"
+cat > "$BIN/sshd" <<'F'
+#!/bin/sh
+if [ -e "$HR_ROOT/etc/ssh/sshd_config.d/00-access-2fa.conf" ]; then echo "sshd $* dropin=var" >> "$HR_LOG"; else echo "sshd $* dropin=yok" >> "$HR_LOG"; fi
+exit 0
+F
+chmod +x "$BIN/sshd"; fa_setup; hr arm >/dev/null; fa_on; : > "$HR_LOG"; hr restore >/dev/null
+if log_has "sshd -t dropin=yok" && log_lacks "sshd -t dropin=var"; then ok "sshd -t aninda drop-in yoktu"; else bad "sshd -t 2FA drop-in dururken calisti"; fi
+cp "$TMP/sshd.orig" "$BIN/sshd"
+echo "-- 11f) eski surumun yedegi (2FA yedegi yok): restore 2FA dosyalarina dokunmaz"
+fa_setup; hr arm >/dev/null; rm -rf "$R/var/lib/hardening-rollback/access2fa"; fa_on; hr restore >/dev/null
+file_eq "pam.d/sshd dokunulmadi" "$FAP" "$MARKED"; file_eq "durum dosyasi duruyor" "$FAS" "totp=true"
+echo "-- 11g) disarm: onayli 2FA KORUNUR, yedek silinir"
+fa_setup; hr arm >/dev/null; fa_on; hr disarm >/dev/null
+file_eq "onayli PAM satiri korundu" "$FAP" "$MARKED"
+absent "2FA yedegi silindi" "$R/var/lib/hardening-rollback/access2fa"
+
+echo "-- 12) changed: arm yedegiyle karsilastirma"
+full_setup() { fa_setup; fa_on; touch "$HR_UFW_ACTIVE"; printf 'DROPIN\n' > "$R/etc/ssh/sshd_config.d/00-hardening.conf"
+  printf 'PROFIL\n' > "$R/usr/share/pam-configs/hardening-faillock-preauth"; mkdir -p "$R/etc/pve/firewall"; printf 'CLUSTER\n' > "$R/etc/pve/firewall/cluster.fw"; }
+setup; out=$(hr changed); rc=$?
+expect_eq "armed degilken unknown" "changed=unknown" "$out"; expect_eq "  cikis 0" "0" "$rc"
+full_setup; hr arm >/dev/null; out=$(hr changed)
+expect_eq "hicbir sey degismedi: changed=no (tek satir)" "changed=no" "$out"
+setup; hr arm >/dev/null; expect_eq "ciplak sunucu (pam/2FA/pve yok): changed=no" "changed=no" "$(hr changed)"
+# differs cagrilarindaki tek tirnakli komutlar bilerek sonradan (eval) genisletilir
+# shellcheck disable=SC2016
+run_differs() {
+differs() { # ad, kok altindaki beklenen yol, degisiklik komutu
+  full_setup; hr arm >/dev/null; eval "$3"
+  out=$(hr changed)
+  if [ "$(printf '%s\n' "$out" | tail -1)" = "changed=yes" ] && [ "$(printf '%s\n' "$out" | grep -c '^fark: ')" = 1 ] && printf '%s\n' "$out" | grep -qxF "fark: $2"; then ok "$1"; else bad "$1 (cikti: $out)"; fi
+}
+differs "sshd drop-in degisti" "/etc/ssh/sshd_config.d/00-hardening.conf" 'echo x >> "$R/etc/ssh/sshd_config.d/00-hardening.conf"'
+differs "sshd drop-in silindi" "/etc/ssh/sshd_config.d/00-hardening.conf" 'rm "$R/etc/ssh/sshd_config.d/00-hardening.conf"'
+differs "ufw.conf degisti" "/etc/ufw/ufw.conf" 'echo x >> "$R/etc/ufw/ufw.conf"'
+differs "ufw kurali degisti" "/etc/ufw/user.rules" 'echo x >> "$R/etc/ufw/user.rules"'
+differs "ufw IPv6 kurali degisti" "/etc/ufw/user6.rules" 'echo x >> "$R/etc/ufw/user6.rules"'
+differs "ufw kapatildi" "ufw durumu" 'rm "$HR_UFW_ACTIVE"'
+differs "common-auth degisti" "/etc/pam.d/common-auth" 'echo x >> "$R/etc/pam.d/common-auth"'
+differs "common-session degisti" "/etc/pam.d/common-session" 'echo x >> "$R/etc/pam.d/common-session"'
+differs "faillock.conf degisti" "/etc/security/faillock.conf" 'echo x >> "$R/etc/security/faillock.conf"'
+differs "faillock.conf silindi" "/etc/security/faillock.conf" 'rm "$R/etc/security/faillock.conf"'
+differs "faillock profili degisti" "/usr/share/pam-configs/hardening-faillock-preauth" 'echo x >> "$R/usr/share/pam-configs/hardening-faillock-preauth"'
+differs "faillock profili eklendi" "/usr/share/pam-configs/hardening-faillock-authfail" 'echo x > "$R/usr/share/pam-configs/hardening-faillock-authfail"'
+differs "faillock profili silindi" "/usr/share/pam-configs/hardening-faillock-preauth" 'rm "$R/usr/share/pam-configs/hardening-faillock-preauth"'
+differs "cluster.fw degisti" "/etc/pve/firewall/cluster.fw" 'echo x >> "$R/etc/pve/firewall/cluster.fw"'
+differs "pam.d/sshd degisti" "/etc/pam.d/sshd" 'echo x >> "$FAP"'
+differs "2FA drop-in degisti" "/etc/ssh/sshd_config.d/00-access-2fa.conf" 'echo x >> "$FAD"'
+differs "2FA drop-in silindi" "/etc/ssh/sshd_config.d/00-access-2fa.conf" 'rm "$FAD"'
+differs "durum dosyasi degisti" "/etc/linux-hardening/access2fa.state" 'echo x >> "$FAS"'
+}
+run_differs
+setup; hr arm >/dev/null; printf 'YENI\n' > "$R/etc/ssh/sshd_config.d/00-hardening.conf"; out=$(hr changed)
+expect_contains "arm'da olmayan drop-in eklendi: yes" "$out" "changed=yes"
+full_setup; hr arm >/dev/null; echo x > "$FAD"; printf 'AuthenticationMethods publickey,keyboard-interactive\n' > "$FAD"
+expect_eq "ayni icerik yeniden yazildi: changed=no" "changed=no" "$(hr changed)"
+full_setup; hr arm >/dev/null; rm -rf "$R/var/lib/hardening-rollback/access2fa"; expect_eq "eski surumun yedegi: unknown" "changed=unknown" "$(hr changed)"
+full_setup; hr arm >/dev/null; rm -f "$R/var/lib/hardening-rollback/ufw-active"; expect_eq "eksik yedek: unknown" "changed=unknown" "$(hr changed)"
+full_setup; hr arm >/dev/null; hr disarm >/dev/null; expect_eq "disarm sonrasi: unknown" "changed=unknown" "$(hr changed)"
+full_setup; hr arm >/dev/null; rm -f "$R/var/lib/hardening-rollback/armed"; expect_eq "yedek var ama armed yok: unknown" "changed=unknown" "$(hr changed)"
+full_setup; hr arm >/dev/null; echo x >> "$FAD"; hr changed >/dev/null
+if [ -e "$R/var/lib/hardening-rollback/armed" ] && [ -e "$R/var/lib/hardening-rollback/access2fa/dropin" ]; then ok "changed hicbir seyi degistirmez (armed ve yedek durur)"; else bad "changed durumu degistirdi"; fi
+
+echo "-- 13) yeniden baslatmadan sonra kalan sure BILINMEZ (zamanlayici bastan sayar)"
+setup; HR_NOW=1000 hr arm >/dev/null
+expect_eq "ayni acilis: kalan 212" "$PFX armed=yes timer=active remaining_seconds=212 timeout_seconds=300" "$(HR_NOW=1088 hr status)"
+echo acilis-B > "$HR_BOOT_ID"
+expect_eq "yeni acilis: unknown" "$PFX armed=yes timer=active remaining_seconds=unknown timeout_seconds=300" "$(HR_NOW=1088 hr status)"
+HR_NOW=2000 hr arm >/dev/null
+expect_eq "yeniden arm sonrasi yine sayi" "$PFX armed=yes timer=active remaining_seconds=300 timeout_seconds=300" "$(HR_NOW=2000 hr status)"
+hr disarm >/dev/null; absent "disarm acilis kimligini siler" "$R/var/lib/hardening-rollback/armed-boot"
+setup; HR_BOOT_ID="$TMP/yok-boot" HR_NOW=1000 hr arm >/dev/null
+expect_eq "acilis kimligi okunamiyorsa eski davranis" "$PFX armed=yes timer=active remaining_seconds=212 timeout_seconds=300" "$(HR_BOOT_ID="$TMP/yok-boot" HR_NOW=1088 hr status)"
 finish
