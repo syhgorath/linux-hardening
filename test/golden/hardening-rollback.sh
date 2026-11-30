@@ -5,11 +5,13 @@
 #   hardening-rollback disarm   değişiklik onaylandı: armed'ı ve yedeği siler, zamanlayıcıyı durdurur
 #   hardening-rollback restore  önceki duruma döner (zamanlayıcı bunu çağırır); armed değilse hiçbir şey yapmaz
 #   hardening-rollback status   durumu TEK satir olarak yazar (kararli anahtarlar; docs/design/rollback-timer.md 4.4)
+#   hardening-rollback changed  erişim dosyaları arm anındaki yedekle aynı mı: "fark: <yol>" satırları ve son satırda changed=yes|no|unknown
 #
-# Kapsam: sshd drop-in, ufw dosyaları, Proxmox pve-firewall (cluster.fw) ve PAM (common-* dosyaları, /var/lib/pam durumu, hardening-faillock profili, faillock.conf). PAM geri alınırken
+# Kapsam: sshd drop-in, ufw dosyaları, Proxmox pve-firewall (cluster.fw), PAM (common-* dosyaları, /var/lib/pam durumu, hardening-faillock profili, faillock.conf) ve
+# iki adımlı giriş dosyaları (sshd 00-access-2fa.conf, access2fa.state, 2FA söz konusuysa /etc/pam.d/sshd; docs/design/2fa-knock.md). PAM geri alınırken
 # kilit sayaçları (/run/faillock) da silinir: geri alma kimseyi kilitli bırakmamalı.
 #
-# Test için ortam değişkenleri: HR_ROOT (yol öneki), HR_UFW, HR_PVEFW, HR_SSHD, HR_SYSTEMCTL, HR_SSH_SERVICE, HR_NOW (epoch saniye).
+# Test için ortam değişkenleri: HR_ROOT (yol öneki), HR_UFW, HR_PVEFW, HR_SSHD, HR_SYSTEMCTL, HR_SSH_SERVICE, HR_NOW (epoch saniye), HR_BOOT_ID (açılış kimliği dosyası).
 set -eu
 
 ROOT="${HR_ROOT:-}"
@@ -36,6 +38,11 @@ FAILLOCK_CONF="$ROOT/etc/security/faillock.conf"
 FAILLOCK_TALLY="$ROOT/run/faillock"
 PAM_FILES="common-auth common-account common-password common-session common-session-noninteractive"
 PAM_STATE_FILES="account auth password session session-noninteractive seen"
+FA_PAM="$ROOT/etc/pam.d/sshd"
+FA_DROPIN="$ROOT/etc/ssh/sshd_config.d/00-access-2fa.conf"
+FA_STATE="$ROOT/etc/linux-hardening/access2fa.state"
+FA_MARK='# access2fa'   # paketin /etc/pam.d/sshd'ye yazdığı satırın işareti
+BOOT_ID="${HR_BOOT_ID:-/proc/sys/kernel/random/boot_id}"
 
 # systemd altinda (INVOCATION_ID dolu) stdout zaten journal'a (hardening-rollback etiketiyle) gider; logger'i da
 # cagirmak her satiri iki kez kaydederdi. Elle/Ansible calistirmada stdout journal'a gitmez: logger ile yazilir.
@@ -61,6 +68,7 @@ do_backup() {
   done
   pam_backup
   pve_backup
+  fa_backup
   if "$UFW" status 2>/dev/null | grep -q '^Status: active'; then
     echo yes > "$STATE/ufw-active"
   else
@@ -101,6 +109,46 @@ pve_restore() {
       "$PVEFW" stop >/dev/null 2>&1 || log "UYARI: pve-firewall stop basarisiz"
     fi
   fi
+}
+
+# İki adımlı giriş dosyaları: hiçbiri yoksa yedek yalnız "present" işaretinden ibarettir.
+fa_clear_backup() {
+  rm -rf "$STATE/access2fa"
+}
+
+fa_backup() {
+  fa_clear_backup
+  mkdir -p "$STATE/access2fa"
+  if [ -e "$FA_PAM" ]; then cp -p "$FA_PAM" "$STATE/access2fa/pam-sshd"; fi
+  if [ -e "$FA_DROPIN" ]; then cp -p "$FA_DROPIN" "$STATE/access2fa/dropin"; fi
+  if [ -e "$FA_STATE" ]; then cp -p "$FA_STATE" "$STATE/access2fa/state"; fi
+  : > "$STATE/access2fa/present"
+}
+
+# arm anında vardıysa geri yaz, yoktuysa sil
+fa_restore_file() { # hedef yedek
+  if [ -e "$2" ]; then
+    cp -p "$2" "$1" || log "UYARI: $1 geri yazilamadi"
+  elif [ -e "$1" ]; then
+    rm -f "$1" || log "UYARI: $1 silinemedi"
+    log "$1 onceden yoktu: silindi"
+  fi
+}
+
+# /etc/pam.d/sshd yalniz 2FA soz konusuysa (satir isareti ya da durum dosyasi; simdi veya arm aninda) geri yazilir: 2FA'siz sunucuda
+# apply sirasinda paket guncellemesinin yazdigi dosya ezilmez.
+fa_involved() {
+  [ -e "$FA_STATE" ] || [ -e "$STATE/access2fa/state" ] || grep -qF "$FA_MARK" "$FA_PAM" 2>/dev/null || grep -qF "$FA_MARK" "$STATE/access2fa/pam-sshd" 2>/dev/null
+}
+
+fa_restore() {
+  [ -e "$STATE/access2fa/present" ] || return 0   # eski surumun yedegi: dokunma
+  if [ -e "$STATE/access2fa/pam-sshd" ] && fa_involved; then
+    cp -p "$STATE/access2fa/pam-sshd" "$FA_PAM" || log "UYARI: $FA_PAM geri yazilamadi"
+    log "iki adimli giris: /etc/pam.d/sshd onceki icerige donduruldu"
+  fi
+  fa_restore_file "$FA_DROPIN" "$STATE/access2fa/dropin"
+  fa_restore_file "$FA_STATE" "$STATE/access2fa/state"
 }
 
 pam_clear_backup() {
@@ -155,6 +203,8 @@ do_arm() {
   mkdir -p "$STATE"
   chmod 0700 "$STATE"
   rm -f "$RESTORED"
+  # acilis kimligi: yeniden baslatmada zamanlayici bastan sayar, status kalan sureyi o zaman bilmez
+  if [ -r "$BOOT_ID" ]; then cat "$BOOT_ID" > "$STATE/armed-boot"; else rm -f "$STATE/armed-boot"; fi
   if [ -e "$ARMED" ]; then
     log "zaten armed: ilk yedek korunuyor, geri sayim yenileniyor"
   else
@@ -171,11 +221,12 @@ do_arm() {
 do_disarm() {
   was_armed=0
   [ -e "$ARMED" ] && was_armed=1
-  rm -f "$ARMED" "$STATE/had-dropin" "$STATE/00-hardening.conf" "$STATE/ufw-active"
+  rm -f "$ARMED" "$STATE/armed-boot" "$STATE/had-dropin" "$STATE/00-hardening.conf" "$STATE/ufw-active"
   for f in $UFW_FILES; do rm -f "$STATE/ufw/$f"; done
   rmdir "$STATE/ufw" 2>/dev/null || true
   pam_clear_backup
   pve_clear_backup
+  fa_clear_backup
   "$SYSTEMCTL" disable --now "$TIMER" >/dev/null 2>&1 || true
   if [ "$was_armed" = 1 ]; then
     log "disarmed"
@@ -196,6 +247,8 @@ do_restore() {
   fi
   # PAM EN ONCE: bozuk bir yigin giris ve sudo'yu kapatir; ssh/ufw geri alma adimlari bir nedenle takilsa bile PAM dondurulmus olmali
   pam_restore
+  # iki adimli giris: sshd -t/reload'dan ONCE (drop-in'i asagidaki reload uygular)
+  fa_restore
   # ssh: onceki drop-in icerigini geri yaz; yoksa sil
   if [ -e "$STATE/had-dropin" ]; then
     cp -p "$STATE/00-hardening.conf" "$DROPIN"
@@ -225,9 +278,10 @@ do_restore() {
     fi
   fi
   pve_restore
-  rm -f "$ARMED"
+  rm -f "$ARMED" "$STATE/armed-boot"
   pam_clear_backup
   pve_clear_backup
+  fa_clear_backup
   "$SYSTEMCTL" disable --now "$TIMER" >/dev/null 2>&1 || true
   echo "${HR_NOW:-$(date +%s)}" > "$RESTORED"
   log "geri alma tamamlandi"
@@ -245,10 +299,53 @@ do_status() {
         if [ "$remaining" -lt 0 ]; then remaining=0; fi
         ;;
     esac
+    if [ -e "$STATE/armed-boot" ] && [ -r "$BOOT_ID" ] && ! cmp -s "$STATE/armed-boot" "$BOOT_ID"; then
+      remaining=unknown   # arm'dan sonra yeniden baslatilmis: yazili bitis zamani artik gecerli degil
+    fi
   fi
   timer=$("$SYSTEMCTL" is-active "$TIMER" 2>/dev/null || true)
   if [ -z "$timer" ]; then timer=unknown; fi
   echo "SSHPOCKET_RESULT linux-hardening.rollback_status installed=yes armed=$armed timer=$timer remaining_seconds=$remaining timeout_seconds=$TIMEOUT_SECONDS"
+}
+
+# Erisim dosyalari arm yedegiyle ayni mi. Emin olunamayan her durum "unknown": cagiran bunu "degisti" saymali.
+diff_found=no
+note_diff() { # yol
+  diff_found=yes
+  echo "fark: $1"
+}
+
+compare() { # simdiki yedek (yedek yoksa dosya arm aninda yoktu)
+  if [ -e "$2" ]; then
+    if [ ! -e "$1" ] || ! cmp -s "$1" "$2"; then note_diff "${1#"$ROOT"}"; fi
+  elif [ -e "$1" ]; then
+    note_diff "${1#"$ROOT"}"
+  fi
+}
+
+do_changed() {
+  if [ ! -e "$ARMED" ] || [ ! -e "$STATE/ufw-active" ] || [ ! -d "$STATE/pam" ] || [ ! -e "$STATE/access2fa/present" ]; then
+    echo "changed=unknown"
+    return 0
+  fi
+  compare "$DROPIN" "$STATE/00-hardening.conf"
+  for f in $UFW_FILES; do compare "$UFWDIR/$f" "$STATE/ufw/$f"; done
+  active=no
+  if "$UFW" status 2>/dev/null | grep -q '^Status: active'; then active=yes; fi
+  if [ "$active" != "$(cat "$STATE/ufw-active")" ]; then note_diff "ufw durumu"; fi
+  for f in $PAM_FILES; do compare "$PAMDIR/$f" "$STATE/pam/$f"; done
+  compare "$FAILLOCK_CONF" "$STATE/faillock.conf"
+  for f in "$PAMCONFIGS"/$FAILLOCK_PROFILE_NAME; do
+    if [ -e "$f" ]; then compare "$f" "$STATE/faillock-profiles/${f##*/}"; fi
+  done
+  for f in "$STATE/faillock-profiles"/*; do
+    if [ -e "$f" ] && [ ! -e "$PAMCONFIGS/${f##*/}" ]; then note_diff "${PAMCONFIGS#"$ROOT"}/${f##*/}"; fi
+  done
+  if [ -e "$STATE/pve-firewall/present" ]; then compare "$PVE_FW_FILE" "$STATE/pve-firewall/cluster.fw"; fi
+  compare "$FA_PAM" "$STATE/access2fa/pam-sshd"
+  compare "$FA_DROPIN" "$STATE/access2fa/dropin"
+  compare "$FA_STATE" "$STATE/access2fa/state"
+  echo "changed=$diff_found"
 }
 
 case "${1:-}" in
@@ -256,5 +353,6 @@ case "${1:-}" in
   disarm) do_disarm ;;
   restore) do_restore ;;
   status) do_status ;;
-  *) echo "kullanim: hardening-rollback arm|disarm|restore|status" >&2; exit 2 ;;
+  changed) do_changed ;;
+  *) echo "kullanim: hardening-rollback arm|disarm|restore|status|changed" >&2; exit 2 ;;
 esac
