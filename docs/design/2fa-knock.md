@@ -1,6 +1,7 @@
 # Tasarım: SSH'ta anahtar + TOTP ve port knocking (tek kart, iki aşama)
 
-> **Durum: TASLAK, ürün kodu yok** (2026-11-30, dördüncü sürüm). `main` (de8ad2f) ve KeyLab `25c6b6c` / `v4.0.16` kodu okunarak yazıldı.
+> **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3-1.6 yazılmadı,
+> 2FA'yı açan bir eylem henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
 > **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock) hiç denenmedi.
 
 ## 1. Kararlar, varsayımlar, açık konular
@@ -91,7 +92,7 @@ kaldırmaz; kapatma yalnız `access2fa_disable` / `access2fa_knock_disable` eyle
 | # | Aşama | Yer | Sorun | Çözüm (durum dosyası varken) |
 |---|---|---|---|---|
 | B1 | 1 | `verify_access`, `kbdinteractive=false` | `BatchMode` yeni bağlantı: her apply geri alınır | Yeni bağlantı denenmez; erişim dosyaları arm yedeğiyle **aynıysa** disarm, **farklıysa** `pending=yes` |
-| B2 | 1 | Aynı rol, `kbdinteractive=true` | Yalnız banner: bozuk PAM'ı onaylar (**bugün de açık**); knock'ta geri alır | Aynı |
+| B2 | 1 | Aynı rol, `kbdinteractive=true` | Yalnız banner: bozuk PAM'ı onaylar (paketin 2FA'sı açıkken 1.2'de kapandı; durum dosyası olmadan kendi PAM'ını kuranlarda **hâlâ açık**); knock'ta geri alır | Aynı |
 | B3 | 1 | Aynı rol, güvenlik ağı yok | drop-in siler, `ufw disable` | Bu yol çalışmaz |
 | B4 | 2 | `hardening_ufw` | İlk kez ufw açılırsa SSH yalnız `allow_from`'a açılır; "her yerden" bozulur | `allow <port>/tcp` korunur/eklenir (kapı kısıtlar) |
 | B5 | 2 | `preflight/access.yml` | `allow_from` dışından apply durur | Adres denetimi atlanır |
@@ -186,12 +187,27 @@ kilitlidir. Kurulumdan önce: `passwd -S` ile parola var mı (önizleme), kayıt
 | `access2fa_knock` | 2 | changes-config | yes-no | - | `secret_input: "knock_sequence"` |
 | `access2fa_knock_disable` | 2 | changes-config | type-server-name | - | - |
 
-`rollback_status` / `rollback_now` mevcut eylemlerdir. Durum anahtarları: aşama 1 `totp` (`yes`/`no`, KeyLab ayar karşılaştırması),
+`access2fa_enroll` `requires_sudo` taşımaz (§7.0). `rollback_status` / `rollback_now` mevcut eylemlerdir. Durum anahtarları: aşama 1 `totp` (`yes`/`no`, KeyLab ayar karşılaştırması),
 `pending`; aşama 2 ek `knock`, `gate`, `knockd`. Kart: aşama 1'de tek ayar (`totp`), aşama 2'de `knock` ayarı eklenir;
 `apply_via: ["access2fa_apply"]`, durum `access2fa_status`. `hardening_rollback_enabled=false` iken uygulama reddedilir.
 `hardening_ssh_kbdinteractive` anlamı değişmez.
 
 ## 7. KeyLab sözleşmesi
+
+### 7.0 Gerçekleşen sözleşme (2026-12-01; KeyLab `docs/package-standard.md` ve doğrulayıcısı salt okunarak)
+KeyLab `main`'inde birleşik, yayımlanmadı; `v4.0.16` bu alanların hiçbirini okumuyor. Aşağıdaki §7.1-7.3 bundan **önceki** inceleme ve isteklerdir.
+- **`terminal: true`:** `cmd` = `scripts/<ad>.sh [argümanlar]`; `requires_sudo: true` ve `outputs` **yasak** (root gerekiyorsa betik kendisi `sudo`
+  çağırır). Giriş kullanıcısıyla `ssh -tt`; girdi gerçek terminal değilse bağlanmaz; çıktı dosyaya kopyalanmaz, görev bitince uygulama belleğinden
+  silinir, **açık sekmedeki metin sekme kapanana dek tarayıcı penceresinde kalır**. Zincire yalnız kart akışıyla girer.
+- **`fresh_login: true`:** eylemden önce ikinci ortak bağlantı (tek istem, 30 sn arayla en çok 3 deneme); eski bağlantı kapatılmaz; `terminal` ile
+  birlikte olamaz. Eski KeyLab alanı **yok sayıp eylemi eski bağlantıda koşar**: paket bunu sunucuda reddetmelidir (§4.5).
+- **`setting_cards[].flow`:** 2-8 farklı eylem; kartın bir `apply_via` eylemini içerir; en çok bir `fresh_login` adımı ve uygulamadan sonra. Kur
+  düğmesi `yes-no` adımların onayıdır, sunucu adı terminalde sorulur. Alanı `settings` desteğiyle **aynı ilk yayın** tanıyacağı belgelenmiş: §7.2'deki
+  "kart içine yazılamaz" itirazı bu koşulla kalkar (1.6'da o yayında doğrulanacak).
+- **Sonuç satırı anahtarları:** `pending=no` sonraki `fresh_login` adımını atlatır; `pending=yes` ile `totp=yes` birlikte → KeyLab `TWOFA=yes` yazar ve
+  kendiliğinden geri almaz; `remaining_seconds=N` gösterilir. Bu yüzden `access2fa_apply` bu üç anahtarı `outputs.keys`'te bildirir.
+- Akışta `sudo` isteyen betik runner adımı kullanılmaz (koordinatör bildirdi; belgede doğrulanmadı).
+
 
 ### 7.1 Okunan kodun söyledikleri
 - Eylem düzeyinde **bilinmeyen alan reddedilmiyor** (`v4.0.16` ve `main`): `terminal`, `secret_input`, `fresh_login` yok sayılır.
@@ -208,7 +224,7 @@ kilitlidir. Kurulumdan önce: `passwd -S` ile parola var mı (önizleme), kayıt
 |---|---|---|---|
 | `terminal: true` | 1 | `cmd` = `scripts/…`, Ansible paketinde eylem düzeyi betik yolu; özet doğrulamalı kopya, `ssh -t`, **tee yok** | Arayüz terminali de çıktıyı diske/görev kaydına yazmamalı, bitince temizlemeli (bakılmadı). Eski sürüm çalıştırmayı reddeder: güvenli |
 | `fresh_login: true` | 1 (knock'suz), 2 (knock'lu) | **İkinci** bir ortak oturum aç (ayrı `ControlPath`), eylemi onda koş, başarıda eskisinin yerine koy; aşama 2'de önce knock | Eski oturumu **önceden kapatma**: yeni giriş başarısızsa `rollback_now` için tek yol odur. Aşama 2'de zincirin ortasında knock uygulama sürecini gerektirir |
-| `flow` | 1 | Sıralı adımlar, ilk hatada dur; `pending=no` ise `confirm` ve yeni giriş atlanır; düğme `yes-no` adımların onayı, sunucu adı terminalde | `setting_cards[].flow` **yazılamaz**: `flow` bilmeyen ama `settings` bilen sürüm paketi tümden reddeder. Üst düzey `flows: [{card, steps}]` (gezen denetim görülmedi, test edilecek) ya da `flow` desteği `settings` ile **aynı ilk yayında**. Birden çok değiştiren adımlı yeni zincir türü gerekir |
+| `flow` | 1 | Sıralı adımlar, ilk hatada dur; `pending=no` ise `confirm` ve yeni giriş atlanır; düğme `yes-no` adımların onayı, sunucu adı terminalde | (**çözüldü, §7.0**) İlk itiraz: `setting_cards[].flow` **yazılamaz**: `flow` bilmeyen ama `settings` bilen sürüm paketi tümden reddeder. Üst düzey `flows: [{card, steps}]` (gezen denetim görülmedi, test edilecek) ya da `flow` desteği `settings` ile **aynı ilk yayında**. Birden çok değiştiren adımlı yeni zincir türü gerekir |
 | `flow` adım koşulu | 2 | Adım yalnız `knock=true` iken koşar (`access2fa_knock`) | Yoksa 2FA aşamasında dizi boşuna sorulur/üretilir |
 | `secret_input` | 2 | Betik yolu; `ssh` (tty'siz) → `sudo -S -k -p ''`, stdin: parola satırı, sonra `KNOCK_PORTS=`, `KNOCK_PROTO=`, `KNOCK_DELAY_MS=` | Ansible üzerinden verme (disk/ayrıntılı çıktı riski). `NOPASSWD`'de parola satırı betiğe düşer: betik sessizce atar. Misafir modda diziyi uygulama süreci vermeli |
 | Knock dizisi | 2 | KeyLab 1-10 port, tcp/udp, gecikme | Paket en az 3, farklı, SSH portu olmayan port ister; gecikme sunucudaki `seq_timeout` hesabına girer |
@@ -237,12 +253,12 @@ misafir mod dizisi **gerekmez**. Mevcut ortak oturum (`TWOFA=yes`, #365) kullan�
 |---|---|---|---|
 | **Aşama 1: yalnız TOTP** | | | |
 | 1.0 | LAB denemesi (§9) ✅ | - | Kod yok |
-| 1.1 | Geri alma genişletmesi (PAM `sshd`, drop-in, durum) + `changed` (kod yazıldı, LAB'da denendi) | - | Kilit |
-| 1.2 | Sıradan apply korumaları (B1-B3, B7) (kod yazıldı, LAB'da denendi) | - | Kilit |
+| 1.1 | Geri alma genişletmesi (PAM `sshd`, drop-in, durum) + `changed` (**`main`'de, #185**) | - | Kilit |
+| 1.2 | Sıradan apply korumaları (B1-B3, B7) (**`main`'de, #186**) | - | Kilit |
 | 1.3 | `status`, `prepare`, `preview` (parola denetimi dahil) | - | Düşük |
-| 1.4 | `enroll` betiği + `hardening-access2fa off` kurtarma betiği | K1 | Sır |
-| 1.5 | `apply`, `confirm`, `disable` | K2 | Kilit |
-| 1.6 | Manifest: eylemler + kart (tek ayar) + akış; **aşama 1 sürümü** | K3 | |
+| 1.4 | `enroll` betiği + `hardening-access2fa off` kurtarma betiği | K1 (birleşik, yayımsız) | Sır |
+| 1.5 | `apply`, `confirm`, `disable` | K2 (birleşik, yayımsız) | Kilit |
+| 1.6 | Manifest: eylemler + kart (tek ayar) + akış; **aşama 1 sürümü** | K3 (birleşik, yayımsız) | |
 | **Aşama 2: knock** | | | |
 | 2.0 | LAB denemesi (nft kapısı, knockd, birim sırası) | - | Kod yok |
 | 2.1 | Geri alma ve kurtarma betiği knock genişletmesi; B4, B5 | - | Kilit |
@@ -280,4 +296,4 @@ açılış beklenerek tekrarlanan 6 denetim geçti. Daha erken koşulardaki baş
 
 **Denenmedi:** gerçek VM, sağlayıcı konsolu, gerçek yeniden başlatma ve açılış sırası, saat kayması, `sudo-rs`, yalnız `ssh.socket`,
 amd64, gerçek yeniden başlatmada açılış kimliğinin değişmesi (konteyner çekirdeği ortak), telefonla QR okutma (kod, basılan sırdan hesaplandı), KeyLab uygulaması / `keylab` ikilisi / `fresh_login` / akış zinciri, sıradan
-`harden.yml` korumaları (B1-B3, B7 henüz kod değil), `fail2ban` etkileşimi, birden çok yönetici.
+`harden.yml` korumaları (B1-B3, B7 o sırada kod değildi; 1.2'de yazıldı ve ayrıca LAB'da denendi), `fail2ban` etkileşimi, birden çok yönetici.
