@@ -13,6 +13,11 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      # ansible-core 2.22+ kontrol makinesinde Python >= 3.13 ister; paket 3.12'yi destekliyor (component.yml requires, CI matrisi).
+      # 3.12 desteği bırakılınca bu kural kaldırılır.
+      - dependency-name: "ansible-core"
+        versions: [">=2.22"]
     commit-message:
       prefix: "deps"
     labels:

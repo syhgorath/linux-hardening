@@ -10,7 +10,7 @@ runner: ansible           # eylemler ansible-playbook ile çalışır; inventory
 
 requires:
   control:                # komutu çalıştıran makine (Mac)
-    python: ">=3.12"      # ansible-core 2.21.5 Requires-Python bilgisiyle aynı
+    python: ">=3.12"      # ansible-core 2.21.7 Requires-Python bilgisiyle aynı
     packages: [ansible-core]   # sürüm/hash: requirements.txt
   target:                 # sertleştirilen sunucu
     python: ">=3.9"       # ansible-core 2.21 modüllerinin hedefte gerektirdiği alt sınır
