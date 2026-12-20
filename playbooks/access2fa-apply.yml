@@ -1,0 +1,10 @@
+# İki adımlı girişi açar; geri alma sayacı çalışır bırakılır (onay ayrı). docs/design/2fa-knock.md dilim 1.5
+- name: Turn two-step login on
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Turn two-step login on
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: apply

@@ -1,0 +1,10 @@
+# İki adımlı girişi kapatır. docs/design/2fa-knock.md dilim 1.5
+- name: Turn two-step login off
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Turn two-step login off
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: disable

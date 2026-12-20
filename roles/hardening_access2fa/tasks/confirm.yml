@@ -1,0 +1,48 @@
+---
+# Geri alma sayacını YALNIZ kurulumdan sonra açılmış, doğrulama kodlu bir girişten gelen koşu durdurur (§4.5).
+- name: Read the two-step login state
+  ansible.builtin.include_role:
+    name: hardening_preflight
+    tasks_from: access2fa_state
+
+- name: Refuse when two-step login is not on
+  ansible.builtin.fail:
+    msg: "İki adımlı giriş açık değil: kurulmamış ya da süre dolup geri alınmış. Onaylanacak bir şey yok."
+  when: not hardening_access2fa_active | bool
+
+- name: Verify and confirm the waiting change
+  when: hardening_access2fa_pending | bool
+  block:
+    - name: Login user (without become)
+      ansible.builtin.command: id -un
+      become: false
+      register: hardening_access2fa_user
+      changed_when: false
+
+    - name: Check that this login is new and used the code
+      ansible.builtin.script:
+        cmd: "access2fa_confirm.py --verify --path '{{ hardening_access2fa_mark_path }}' --user '{{ hardening_access2fa_user.stdout }}'"
+        executable: python3
+      register: hardening_access2fa_proof
+      changed_when: false
+
+    - name: Refuse without proof
+      vars:
+        proof: "{{ hardening_access2fa_proof.stdout | from_json }}"
+      ansible.builtin.assert:
+        that: proof.ok | bool
+        fail_msg: "Onaylanmadı: {{ proof.reason }}. Geri alma sayacı çalışıyor; bir şey yapılmazsa önceki hâl döner."
+        quiet: true
+
+    - name: Stop the rollback timer (confirmed)
+      ansible.builtin.command: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }} disarm --confirmed"
+      changed_when: true
+
+    - name: Forget the confirmation mark
+      ansible.builtin.file:
+        path: "{{ hardening_access2fa_mark_path }}"
+        state: absent
+
+- name: Show the result line
+  ansible.builtin.debug:
+    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm totp=yes pending=no\n"

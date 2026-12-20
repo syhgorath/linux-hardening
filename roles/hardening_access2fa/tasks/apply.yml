@@ -1,0 +1,141 @@
+---
+# İki adımlı girişi AÇAR ama ONAYLAMAZ: geri alma sayacı çalışır bırakılır; yeni bir girişle `confirm` onaylar (docs/design/2fa-knock.md §2, §4).
+- name: Check the platform
+  ansible.builtin.include_tasks: platform.yml
+
+- name: Refuse to run without the settings it needs
+  ansible.builtin.assert:
+    that:
+      - hardening_access2fa_totp | bool
+      - hardening_access2fa_rollback_timeout | string is match('^[0-9]+$')
+      - hardening_access2fa_rollback_timeout | int >= 120
+      - hardening_access2fa_rollback_timeout | int <= 3600
+    fail_msg: >-
+      hardening_access2fa_totp=true ve 120-3600 arası hardening_access2fa_rollback_timeout gerekir. Hiçbir şey değiştirilmedi.
+      (totp=false açık bir korumayı KALDIRMAZ; kapatmak için kapatma eylemi.)
+    quiet: true
+
+- name: Read the two-step login state
+  ansible.builtin.include_role:
+    name: hardening_preflight
+    tasks_from: access2fa_state
+
+- name: Refuse while a change waits for confirmation
+  ansible.builtin.fail:
+    msg: "Onay bekleyen bir değişiklik var: yeni koşu sayacı yenilerdi. Önce onaylayın ya da geri alın. Hiçbir şey değiştirilmedi."
+  when: hardening_access2fa_pending | bool and not ansible_check_mode
+
+- name: Check that nothing stands in the way
+  ansible.builtin.include_tasks: preview.yml
+
+- name: Read the files that carry two-step login
+  ansible.builtin.stat:
+    path: "{{ hardening_access2fa_dropin_path }}"
+    get_checksum: false
+  register: hardening_access2fa_dropin_stat
+  check_mode: false
+
+- name: Read the current settings
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ [hardening_access2fa_pam_path] + ([hardening_access2fa_dropin_path] if hardening_access2fa_dropin_stat.stat.exists else []) }}"
+  register: hardening_access2fa_current
+  check_mode: false
+
+- name: Remember whether everything is already in place
+  vars:
+    files: "{{ hardening_access2fa_current.results | map(attribute='content') | map('b64decode') | list }}"
+  ansible.builtin.set_fact:
+    hardening_access2fa_in_place: >-
+      {{ hardening_access2fa_active | bool and files | length == 2
+         and files[0] is search('(?m)^auth required pam_google_authenticator[.]so # access2fa$')
+         and files[0] is not search('(?m)^@include\s+common-auth')
+         and files[1] == lookup('ansible.builtin.template', 'access2fa.conf.j2') }}
+
+# Kurtarma komutu erişim DEĞİŞMEDEN ÖNCE sunucuda olmalı.
+- name: Install the console recovery command
+  ansible.builtin.copy:
+    src: hardening-access2fa.sh
+    dest: "{{ hardening_access2fa_recovery_path }}"
+    mode: "0755"
+
+- name: Turn two-step login on with the safety net armed
+  when: not hardening_access2fa_in_place | bool and not ansible_check_mode
+  block:
+    - name: Arm the rollback safety net
+      ansible.builtin.include_role:
+        name: hardening_rollback
+      vars:
+        hardening_rollback_timeout: "{{ hardening_access2fa_rollback_timeout }}"
+
+    - name: Create the state folder
+      ansible.builtin.file:
+        path: "{{ hardening_access2fa_state_path | dirname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Record that two-step login is on
+      ansible.builtin.copy:
+        dest: "{{ hardening_access2fa_state_path }}"
+        content: "totp=yes\n"
+        mode: "0644"
+
+    - name: Ask for key and code over SSH
+      ansible.builtin.template:
+        src: access2fa.conf.j2
+        dest: "{{ hardening_access2fa_dropin_path }}"
+        mode: "0644"
+
+    - name: Ask for the code instead of the password in PAM
+      ansible.builtin.lineinfile:
+        path: "{{ hardening_access2fa_pam_path }}"
+        regexp: '^(@include\s+common-auth\s*$|auth\s+required\s+pam_google_authenticator\.so\s+# access2fa)'
+        line: "auth required pam_google_authenticator.so # access2fa"
+
+    - name: Remove a leftover password include
+      ansible.builtin.lineinfile:
+        path: "{{ hardening_access2fa_pam_path }}"
+        regexp: '^@include\s+common-auth\s*$'
+        state: absent
+
+    - name: Check the sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+
+    - name: Check that sshd really asks for both
+      ansible.builtin.command: "/usr/sbin/sshd -T -C user={{ hardening_access2fa_user.stdout }},host=localhost,addr=127.0.0.1"
+      register: hardening_access2fa_effective
+      changed_when: false
+      failed_when: >-
+        hardening_access2fa_effective.rc != 0
+        or 'authenticationmethods publickey,keyboard-interactive' not in hardening_access2fa_effective.stdout_lines
+        or 'kbdinteractiveauthentication yes' not in hardening_access2fa_effective.stdout_lines
+
+    - name: Reload sshd
+      ansible.builtin.systemd:
+        name: "{{ hardening_ssh_service | default('ssh') }}"
+        state: reloaded
+
+    - name: Mark the moment the settings took effect
+      ansible.builtin.script:
+        cmd: "access2fa_confirm.py --mark --path '{{ hardening_access2fa_mark_path }}'"
+        executable: python3
+      changed_when: false
+
+  rescue:
+    - name: Put the previous state back
+      ansible.builtin.command: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }} restore"
+      changed_when: true
+
+    - name: Stop after restoring
+      ansible.builtin.fail:
+        msg: "İki adımlı giriş açılamadı ({{ ansible_failed_task.name }}); önceki duruma dönüldü."
+
+- name: Show the result line
+  vars:
+    changed: "{{ not hardening_access2fa_in_place | bool and not ansible_check_mode }}"
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'SSHPOCKET_RESULT linux-hardening.access2fa_apply totp=' ~ ('yes' if changed | bool or hardening_access2fa_active | bool else 'no')
+         ~ ' pending=' ~ ('yes' if changed | bool else 'no')
+         ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if changed | bool else '') ~ '\n' }}

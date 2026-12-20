@@ -4,3 +4,9 @@ hardening_access2fa_root: ""   # denetim betiğinin okuduğu dosya kökü (testl
 hardening_access2fa_packages: [libpam-google-authenticator, libqrencode4]
 hardening_access2fa_state_path: /etc/linux-hardening/access2fa.state
 hardening_access2fa_rollback_dir: /var/lib/hardening-rollback
+hardening_access2fa_totp: false               # true olmadan apply hiçbir şey açmaz
+hardening_access2fa_rollback_timeout: 600     # sn (120-3600): onaylanmazsa geri alma süresi
+hardening_access2fa_pam_path: /etc/pam.d/sshd
+hardening_access2fa_dropin_path: /etc/ssh/sshd_config.d/00-access-2fa.conf
+hardening_access2fa_recovery_path: /usr/local/sbin/hardening-access2fa
+hardening_access2fa_mark_path: /var/lib/hardening-rollback/access2fa-mark
