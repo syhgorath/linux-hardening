@@ -131,3 +131,8 @@
               gibi ayarlar konteynerler durmadan etkinleşir, ama log-driver/log-opts gibi ayarlar yeniden başlatma ister. live-restore artık açıkken yeniden başlatma
               konteynerleri durdurmaz: hazır olduğunuzda `systemctl restart docker`.
           when: hardening_docker_daemon_manage | bool and hardening_docker_merge.changed and hardening_docker_merge.error | length == 0 and not (hardening_docker_restart | bool)
+
+# Bu rolün bekleyen handler'ları HEMEN çalışsın: sonraki bir rol patlarsa handler kaybolur ve tekrar çalıştırmada görev "değişmedi"
+# dediği için servis eski ayarda kalır. (Genel force_handlers bilerek açılmaz: doğrulanmamış bir sshd yeniden yüklemesi yapabilir.)
+- name: Apply pending handlers now
+  ansible.builtin.meta: flush_handlers

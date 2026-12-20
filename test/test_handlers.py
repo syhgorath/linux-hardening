@@ -45,6 +45,22 @@ for role in sorted((ROOT / "roles").glob("hardening_*")):
                 fails += 1
                 print(f"  FAIL {role.name}: notify '{name}' için handler yok (var: {sorted(handlers)})")
 
+# Handler kaybı: notify kullanan her rol, handler'larını rol bitmeden çalıştırmalı. hardening_ssh ayrıktır: sshd yeniden yüklemesi
+# geri alma güvenlik ağı içinde, hardening_verify_access akışında yapılır.
+FLUSH_MUAF = {"hardening_ssh"}
+for role in sorted((ROOT / "roles").glob("hardening_*")):
+    tasks_file = role / "tasks/main.yml"
+    if role.name in FLUSH_MUAF or not tasks_file.exists():
+        continue
+    tasks = yaml.safe_load(tasks_file.read_text(encoding="utf-8")) or []
+    if not any(t.get("notify") is not None for t in walk(tasks)):
+        continue
+    if tasks[-1].get("ansible.builtin.meta") == "flush_handlers" and "when" not in tasks[-1]:
+        print(f"  ok   {role.name}: son görev flush_handlers")
+    else:
+        fails += 1
+        print(f"  FAIL {role.name}: notify kullanıyor ama son görevi koşulsuz 'meta: flush_handlers' değil")
+
 if total_notify == 0:
     fails += 1
     print("  FAIL hic notify bulunamadi (test bozuk olabilir)")

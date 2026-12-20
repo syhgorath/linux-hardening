@@ -87,3 +87,8 @@
     enabled: true
     state: started
   when: not ansible_check_mode
+
+# Bu rolün bekleyen handler'ları HEMEN çalışsın: sonraki bir rol patlarsa handler kaybolur ve tekrar çalıştırmada görev "değişmedi"
+# dediği için servis eski ayarda kalır. (Genel force_handlers bilerek açılmaz: doğrulanmamış bir sshd yeniden yüklemesi yapabilir.)
+- name: Apply pending handlers now
+  ansible.builtin.meta: flush_handlers
