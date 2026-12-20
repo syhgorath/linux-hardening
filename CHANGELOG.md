@@ -10,6 +10,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - **Sıradan `apply` korumaları, iki adımlı giriş açık sunucuda** (henüz bunu açan bir eylem yok; `docs/design/2fa-knock.md` dilim 1.2): yeni bağlantı doğrulaması yerine erişim dosyaları karşılaştırılır (aynıysa disarm, değiştiyse geri alma sayacı çalışır ve onay beklenir); onay bekleyen değişiklik varken ya da `hardening_rollback_enabled=false` iken `harden.yml` hiçbir rol çalışmadan durur; `rollback_disarm` bekleyen değişikliği reddeder (`hardening-rollback pending`, `disarm --confirmed`); güvenlik ağı yoksa eski sil/kapat geri alma yolu çalışmaz. 2FA açık olmayan sunucuda davranış aynıdır.
 
 ### Düzeltildi
+- Çalıştırma yarıda kalınca servis eski ayarda kalmıyor: `base`, `kernel`, `docker` ve `fail2ban` rolleri bekleyen handler'larını (journald, sysctl, docker, fail2ban yeniden yükleme) rol bitmeden çalıştırır. Önceden sonraki bir rol hata verirse handler kayboluyor, tekrar çalıştırma da "değişiklik yok" diyordu.
 - `rollback_status`: arm'dan sonra sunucu yeniden başlatıldıysa `remaining_seconds` artık `unknown` (zamanlayıcı açılışta baştan sayarken eski bitiş zamanından hesaplanan kısa değer gösteriliyordu; kod okumasıyla bulundu).
 
 ### Değişti
