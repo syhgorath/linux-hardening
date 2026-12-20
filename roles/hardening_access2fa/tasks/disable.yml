@@ -1,0 +1,20 @@
+---
+# Kapatma, konsol komutuyla AYNI betiktir (tek uygulama): bekleyen sayacı iptal eder, sshd ve PAM'i eski hâline döndürür.
+- name: Install the console recovery command
+  ansible.builtin.copy:
+    src: hardening-access2fa.sh
+    dest: "{{ hardening_access2fa_recovery_path }}"
+    mode: "0755"
+
+- name: Turn two-step login off
+  ansible.builtin.command: "{{ hardening_access2fa_recovery_path }} off"
+  register: hardening_access2fa_off
+  changed_when: "'zaten kapali' not in hardening_access2fa_off.stdout"
+
+- name: Show what was done
+  ansible.builtin.debug:
+    msg: "{{ hardening_access2fa_off.stdout_lines }}"
+
+- name: Show the result line
+  ansible.builtin.debug:
+    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_disable totp={{ 'yes' if ansible_check_mode else 'no' }} pending=no\n"

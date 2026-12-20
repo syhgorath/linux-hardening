@@ -7,9 +7,11 @@ Bir şey denetlenemiyorsa "sorun yok" SAYILMAZ. TOTP kayıt dosyasının içeri�
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
+MARKED = re.compile(r"auth\s+required\s+pam_google_authenticator\.so\s+# access2fa\s*$")
 SUPPORTED = {("ubuntu", "26.04"), ("debian", "13")}
 
 
@@ -87,12 +89,18 @@ def full(root, user, packages, problems, warnings):
     if not any("sshd_config.d/" in i for i in includes):
         problems.append("/etc/ssh/sshd_config, sshd_config.d klasörünü içermiyor (Include yok); ayar etkisiz kalırdı.")
 
+    pam = (read(path(root, "/etc/pam.d/sshd")) or "").splitlines()
+    if not any(re.match(r"@include\s+common-auth\s*$", ln) or MARKED.match(ln) for ln in pam):
+        problems.append("/etc/pam.d/sshd beklenen biçimde değil (`@include common-auth` satırı yok); elle değiştirilmiş dosyaya dokunulmaz.")
+
     effective = {}
     for line in (run("sshd", "-T") or "").splitlines():
         k, _, v = line.partition(" ")
         effective[k.lower()] = v.strip()
     if not effective:
         problems.append("sshd'nin etkin ayarı okunamadı (sshd -T); root girişi ve anahtar kaynakları denetlenemedi.")
+    if effective and effective.get("usepam") != "yes":
+        problems.append("sshd'de UsePAM yes değil; doğrulama kodu sorulamaz.")
     if effective.get("authorizedkeyscommand", "none") != "none":
         warnings.append("sshd AuthorizedKeysCommand kullanıyor: oradan anahtar alan hesaplar görülemez; onlar TOTP kaydı olmadan giremez.")
     known = effective.get("authorizedkeysfile", "")

@@ -1,0 +1,10 @@
+# İki adımlı girişi YENİ bir girişten onaylar ve sayacı durdurur. docs/design/2fa-knock.md dilim 1.5
+- name: Confirm two-step login
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Confirm two-step login
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: confirm

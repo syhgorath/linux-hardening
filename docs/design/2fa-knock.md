@@ -1,7 +1,7 @@
 # Tasarım: SSH'ta anahtar + TOTP ve port knocking (tek kart, iki aşama)
 
-> **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4 (kayıt ve `off` betikleri; testlerde sahte araçlarla, ayrıca Ubuntu 26.04 konteynerinde gerçek `google-authenticator`, `sshd` ve geri alma betiğiyle denendi) yazıldı; 1.5-1.6 yazılmadı,
-> 2FA'yı açan bir eylem henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
+> **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4 (kayıt ve `off` betikleri; testlerde sahte araçlarla, ayrıca Ubuntu 26.04 konteynerinde gerçek `google-authenticator`, `sshd` ve geri alma betiğiyle denendi) yazıldı; 1.5 (`apply`, `confirm`, `disable`; aynı konteynerde gerçek Ansible ile: onay, eski bağlantıdan ret, süre dolunca kendiliğinden geri dönüş) yazıldı; 1.6 yazılmadı,
+> menüde 2FA eylemi henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
 > **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock) hiç denenmedi.
 
 ## 1. Kararlar, varsayımlar, açık konular
@@ -110,6 +110,9 @@ Root olarak; biri eksikse reddedilir:
 2. Günlükte işaretten sonra aynı adres ve **port** için `Accepted keyboard-interactive/pam`.
 3. Yalnız aşama 2: işaretten sonra o adres için knockd kaydı **ve** kapı tablosu yerinde; tabloda `lo` ile süreli küme dışında SSH portunu
    kabul eden kural ya da kalıcı eleman yok.
+
+**Dilim 1.5 uygulaması:** 2. maddede adres ve port yerine, kabul satırını yazan `sshd-session` sürecinin **PID'i** eşleştirilir
+(`journalctl _PID=`); aynı bağlantıyı daha kesin gösterir ve `sudo` altında ortam değişkeni gerektirmez.
 
 Yanlışlıkla onayı önleyen denetimdir; sudo yetkili kullanıcıya karşı güvenlik sınırı değildir. Portun dışarıdan kapalı olduğu sunucudan kanıtlanamaz.
 
