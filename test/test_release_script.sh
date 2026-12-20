@@ -55,7 +55,10 @@ expect_contains "  component.yml var" "$list" "linux-hardening-$V/component.yml"
 expect_contains "  component.json var" "$list" "linux-hardening-$V/component.json"
 cj=$(tar -xzOf "$TMP/r/dist/linux-hardening-$V.tar.gz" "linux-hardening-$V/component.json" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d["id"], d["version"], d["runner"])')
 expect_eq "  component.json id/version/runner" "linux-hardening $V ansible" "$cj"
-expect_not_contains "  scripts/ yok" "$list" "linux-hardening-$V/scripts/"
+for f in check-consistency.py make-component-json.py release.sh release-publish.sh; do
+  expect_not_contains "  scripts/$f yok" "$list" "linux-hardening-$V/scripts/$f"
+done
+expect_contains "  sunucu betigi pakette" "$list" "linux-hardening-$V/scripts/access2fa-enroll.sh"
 expect_not_contains "  test/ yok" "$list" "linux-hardening-$V/test/"
 
 echo "-- reddedilmesi gerekenler"

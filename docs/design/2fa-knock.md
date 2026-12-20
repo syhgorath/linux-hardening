@@ -1,6 +1,6 @@
 # Tasarım: SSH'ta anahtar + TOTP ve port knocking (tek kart, iki aşama)
 
-> **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4-1.6 yazılmadı,
+> **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4 (kayıt ve `off` betikleri; testlerde sahte araçlarla, ayrıca Ubuntu 26.04 konteynerinde gerçek `google-authenticator`, `sshd` ve geri alma betiğiyle denendi) yazıldı; 1.5-1.6 yazılmadı,
 > 2FA'yı açan bir eylem henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
 > **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock) hiç denenmedi.
 
@@ -70,6 +70,8 @@ kaldırmaz; kapatma yalnız `access2fa_disable` / `access2fa_knock_disable` eyle
   Araçtaki "kodu gir" adımı atlanabiliyorsa, kayıt **yalnız onay başarılı olunca** "doğrulanmış" sayılır.
 - PAM satırı işaretli yazılır (`auth required pam_google_authenticator.so # access2fa`); kapatma yalnız bu satırı `@include common-auth`'a
   geri çevirir, dosyanın başka değişikliklerini (paket güncellemesi) korur.
+- **2FA açıkken yeniden kayıt yapılmaz** (dilim 1.4): doğrulanmadan yerine konan bir kayıt yeni girişleri keserdi. Telefon değişimi:
+  önce 2FA kapatılır (telefon yoksa kurtarma koduyla girilir ya da konsoldan `off`).
 - **Konsol parolası denetimi** (**LAB sonucu değişti**): kayıt betiği parolayı yankısız okur ve
   `unix_chkpwd <kullanıcı> nonull`'a (stdin, NUL sonlu, giriş kullanıcısı olarak) verir. `su "$USER"` kullanılmaz:
   `hardening_su_restrict=true` iken doğru parolayı da reddediyor. `unix_chkpwd` PAM'ın iç yardımcısıdır (kararlı arayüz sözü yok); iki

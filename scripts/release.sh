@@ -55,7 +55,8 @@ inner=$(tar -xzOf "$ARCHIVE" "linux-hardening-$VERSION/VERSION" | tr -d '[:space
 tar -xzOf "$ARCHIVE" "linux-hardening-$VERSION/component.json" 2>/dev/null \
     | "$PY" -I -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if d["id"] == "linux-hardening" and d["version"] == sys.argv[1] else 1)' "$VERSION" \
     || die "pakette component.json yok ya da id/version etiketle ($VERSION) uyuşmuyor"
-if tar -tzf "$ARCHIVE" | grep -qE "^linux-hardening-$VERSION/(\.github/|test/|scripts/|scans/|\.gitattributes)"; then
+# listeyi önce al: boru + grep -q pipefail altında eşleşmeyi kaçırabilirdi (SC2337)
+if grep -qE "^linux-hardening-$VERSION/(\.github/|test/|scripts/(check-consistency|make-component-json|release)|scans/|\.gitattributes)" <<<"$(tar -tzf "$ARCHIVE")"; then
     die "pakette geliştirme dosyaları var (.gitattributes export-ignore kontrol edin)"
 fi
 
