@@ -6,7 +6,7 @@ cd "$ROOT" || exit 1
 need() { command -v "$1" >/dev/null 2>&1 || { bad "$1 bulunamadi (requirements-dev.txt kurulmali)"; finish; }; }
 need ansible-playbook; need yamllint; need ansible-lint
 
-for pb in harden audit; do
+for pb in harden audit access2fa-status access2fa-prepare access2fa-preview; do
   out=$(ANSIBLE_CONFIG="$ROOT/ansible.cfg" ansible-playbook -i inventory/hosts.example.yml "playbooks/$pb.yml" --syntax-check 2>&1 </dev/null | cat)
   expect_contains "syntax-check playbooks/$pb.yml" "$out" "playbook: playbooks/$pb.yml"
 done

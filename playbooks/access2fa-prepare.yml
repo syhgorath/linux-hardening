@@ -1,0 +1,10 @@
+# İki adımlı giriş hazırlığı: yalnız paket kurar, erişim değişmez. docs/design/2fa-knock.md dilim 1.3
+- name: Prepare two-step login
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Prepare two-step login
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: prepare
