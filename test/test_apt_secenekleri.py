@@ -11,20 +11,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 def play(tasks, vars_=None, extra=None):
@@ -86,5 +75,5 @@ cv = {v["name"]: v for v in load("component.yml")["vars"] if isinstance(v, dict)
 check("component.yml: apt_upgrade_phased KAPALI warn_if, apt_listbugs KAPALI", cv["hardening_apt_upgrade_phased"]["default"] is False and cv["hardening_apt_upgrade_phased"].get("warn_if") is True and cv["hardening_apt_listbugs"]["default"] is False)
 doc = (ROOT / "docs/component-vars.md").read_text(encoding="utf-8")
 check("docs/component-vars.md icerir", "`hardening_apt_upgrade_phased`" in doc and "`hardening_apt_listbugs`" in doc)
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

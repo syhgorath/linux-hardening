@@ -16,16 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 EX = ROOT / "examples"
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 r = subprocess.run(["ansible-inventory", "-i", str(EX / "inventory.example.yml"), "--list"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
@@ -61,5 +54,5 @@ check("server2: routed deny KAPALI (Docker yonlendirmesi)", False, s2["hardening
 check("server3: Redis yalniz server1 ve server2'den (kaynak kisitli, 'any' yok)", True, all(x.startswith("from 192.168.1.") for x in s3["hardening_ufw_extra_allow"]) and not any(" any port" in x.replace("to any port", "") for x in s3["hardening_ufw_extra_allow"]))
 check("hicbir ornekte SSH portu (22) extra_allow ile acilmaz (SSH allow_from'dan gelir)", True, not any(re.search(r"\b22\b", x) for h in (s1, s2, s3) for x in h.get("hardening_ufw_extra_allow", [])))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

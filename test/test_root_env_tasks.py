@@ -13,16 +13,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def eq(name, want, got):
@@ -97,4 +90,4 @@ check("zincir: login.defs UMASK satiri yoksa 'umask bulunamadi' uyarisi", "umask
 
 v = next((x for x in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if isinstance(x, dict) and x["name"] == "hardening_root_env_report"), None)
 check("component.yml: bool, varsayilan true, warn_if YOK (#74)", bool(v) and v["type"] == "bool" and v["default"] is True and "warn_if" not in v)
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

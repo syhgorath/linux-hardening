@@ -13,20 +13,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check, load  # noqa: E402
 
 
 kd = load("roles/hardening_kernel/defaults/main.yml")
@@ -65,5 +54,5 @@ for n in ("hardening_kernel_extra_sysctl", "hardening_pam_tmpdir"):
     check(f"component.yml: {n} bool, varsayilan true", True, bool(v) and v["type"] == "bool" and v["default"] is True)
     check(f"component.yml: {n} warn_if YOK (varsayilan true; #74)", False, bool(v) and "warn_if" in v)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

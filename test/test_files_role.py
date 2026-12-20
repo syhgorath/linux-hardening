@@ -18,16 +18,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 # 1) varsayılan hedef listesi (statik)
@@ -166,5 +159,5 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, res, out = run("-e", "hardening_files_enabled=false")
     check("kapaliyken izin duzeltilmez", 0o666, mode("etc/passwd"))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

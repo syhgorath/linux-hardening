@@ -14,16 +14,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 tasks = yaml.safe_load((ROOT / "roles/hardening_auditd/tasks/main.yml").read_text(encoding="utf-8"))
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def module_of(t):
@@ -65,4 +58,4 @@ if None not in (template_i, start_i, load_i):
         check("okuma başarısız olsa da rol durmuyor (çekirdek denetimi olmayan konteyner/LXC); karar yükleme görevinde", r.get("failed_when") is False)
         check("okuma başarısızsa (rc != 0) kurallar yüklenmeyi dener", "loaded.rc != 0" in when, f"when={when}")
 
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

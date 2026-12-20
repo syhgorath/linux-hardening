@@ -9,16 +9,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 pre = yaml.safe_load((ROOT / "roles/hardening_preflight/tasks/main.yml").read_text(encoding="utf-8"))
@@ -47,4 +40,4 @@ check("mesaj cozumu soyler (apt-get install python3-apt)", "apt-get install -y p
 ufw = yaml.safe_load((ROOT / "roles/hardening_ufw/tasks/main.yml").read_text(encoding="utf-8"))
 sa = next(t for t in ufw if t.get("name") == "Read ufw rules added so far")
 check("`ufw show added`: komut yokken --check'te DUSMEZ (Debian'da ufw kurulu degil), gercek koşuda hata sayilir", "not ansible_check_mode" in sa["failed_when"] and "rc != 0" in sa["failed_when"] and sa.get("check_mode") is False)
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

@@ -12,16 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_preflight/tasks/main.yml").read_text(encoding="utf-8"))
@@ -122,4 +115,4 @@ rc, out = play_cluster("proxmox-host", False)
 check("tek dugum + no: devam eder", rc == 0 and "DEVAM-EDILDI" in out)
 rc, out = play_cluster("generic", True)
 check("generic platformda kume denetimi hic calismaz (baska ortamlar etkilenmez)", rc == 0 and "DEVAM-EDILDI" in out)
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

@@ -12,16 +12,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 cp = configparser.ConfigParser(interpolation=None)
@@ -46,5 +39,5 @@ check("Ansible'in etkin ssh_args'i hala ControlMaster/ControlPersist iceriyor", 
 tcfg = (ROOT / "test/ansible-test.cfg").read_text(encoding="utf-8")
 check("test/ansible-test.cfg ssh ayari icermez (testler yerel baglanti kullanir)", False, "ssh_connection" in tcfg)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

@@ -15,20 +15,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_pve_pveproxy/files/pveproxy_plan.py"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 def plan(cfg):
@@ -130,5 +119,5 @@ hy = load("playbooks/harden.yml")[0]["roles"]
 ent = next((r for r in hy if isinstance(r, dict) and r["role"] == "hardening_pve_pveproxy"), None)
 roles = [r["role"] for r in hy if isinstance(r, dict)]
 check("harden.yml: `pveproxy` etiketiyle, geri alma agindan ONCE", ent is not None and ent["tags"] == ["pveproxy"] and roles.index("hardening_pve_pveproxy") < roles.index("hardening_rollback"))
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

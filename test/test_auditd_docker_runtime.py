@@ -14,16 +14,9 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 defaults = yaml.safe_load((ROOT / "roles/hardening_auditd/defaults/main.yml").read_text(encoding="utf-8"))
 tasks = yaml.safe_load((ROOT / "roles/hardening_auditd/tasks/main.yml").read_text(encoding="utf-8"))
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 paths = defaults["hardening_auditd_docker_paths"]
@@ -42,4 +35,4 @@ results.append({"item": "/etc/default/docker", "stat": {"exists": False}})
 out = env.from_string(expr).render(hardening_auditd_docker_stat={"results": results})
 check("süzgeç /run, /var/run ve var olmayan yolları eler", out == "['/usr/bin/dockerd', '/etc/docker']", out)
 
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

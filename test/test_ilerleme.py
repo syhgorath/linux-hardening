@@ -10,16 +10,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {str(detail)[-900:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def role(base, name, tasks):
@@ -119,5 +112,5 @@ cp = configparser.ConfigParser(interpolation=None)
 cp.read(ROOT / "ansible.cfg", encoding="utf-8")
 check("ansible.cfg: eklenti etkin ve yol pakete gore goreli", (cp.get("defaults", "callbacks_enabled"), cp.get("defaults", "callback_plugins")) == ("sshpocket_progress", "./callback_plugins"))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

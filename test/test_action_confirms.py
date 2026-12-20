@@ -11,16 +11,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 WANT = {
@@ -52,5 +45,5 @@ for fname, comp in (
     check(f"{fname}: eylem onaylari", WANT, {n: a.get("confirm") for n, a in acts.items()})
     check(f"{fname}: apply onizleme sarti ve uyarilar duruyor", (["preview"], True), (acts["apply"].get("requires"), bool(acts["apply"].get("warnings"))))
 
-print("TAMAM" if not fails else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if not lib.fails else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

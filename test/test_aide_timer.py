@@ -6,20 +6,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check, load  # noqa: E402
 
 
 tasks = load("roles/hardening_aide/tasks/main.yml")
@@ -37,5 +26,5 @@ check("component.yml: bool, varsayilan true, warn_if YOK (#74)", True, bool(v) a
 check("--check + paket kurulacaksa (birim yok) zamanlayici gorevi ATLANIR", True, "ansible_check_mode" in str(t["when"]) and "hardening_aide_install" in str(t["when"]))
 inst = next(x for x in tasks if "ansible.builtin.apt" in x)
 check("kurulum sonucu kaydedilir (register)", "hardening_aide_install", inst.get("register"))
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

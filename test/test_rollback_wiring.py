@@ -9,16 +9,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, cond, detail=""):
-    global fails
-    if cond:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 # ---- harden.yml: rol sirasi ----
@@ -88,5 +81,5 @@ check("systemd yoksa durur (assert)", "systemctl --version" in main_text and "an
 disarm_text = (ROOT / "roles/hardening_rollback/tasks/disarm.yml").read_text(encoding="utf-8")
 check("disarm betik yoksa atlanir (stat)", "ansible.builtin.stat" in disarm_text)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

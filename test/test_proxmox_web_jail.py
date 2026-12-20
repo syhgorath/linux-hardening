@@ -12,20 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 def play(tasks, extra=None):
@@ -87,5 +76,5 @@ with tempfile.TemporaryDirectory() as d:
 cv = {v["name"]: v for v in load("component.yml")["vars"] if isinstance(v, dict)}
 check("component.yml: bool, varsayilan false, warn_if true", cv["hardening_fail2ban_pve_web"]["default"] is False and cv["hardening_fail2ban_pve_web"].get("warn_if") is True)
 check("docs/component-vars.md icerir", "`hardening_fail2ban_pve_web`" in (ROOT / "docs/component-vars.md").read_text(encoding="utf-8"))
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

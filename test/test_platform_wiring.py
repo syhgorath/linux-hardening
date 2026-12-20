@@ -12,16 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 def runs(when, vars_):
@@ -35,10 +28,6 @@ def runs(when, vars_):
     if r.returncode != 0:
         raise RuntimeError(r.stdout + r.stderr)
     return "CALISTI" in r.stdout
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
 
 
 base = {t["name"]: t for t in load("roles/hardening_base/tasks/main.yml") if t.get("name")}
@@ -102,4 +91,4 @@ check("AIDE drop-in dosya adi aide.conf.d kalibina uyar (harf/rakam/_/-)", aide[
 pre = load("roles/hardening_preflight/tasks/main.yml")
 sf = next(t for t in pre if t.get("name") == "Remember whether this is a Proxmox VE host")["ansible.builtin.set_fact"]
 check("preflight platformu KALICI fact olarak yayinlar (varsayilan yalniz preflight'a gorunur)", "hardening_platform" in sf and "hardening_platform_relaxed" in sf and "hardening_is_proxmox" in sf)
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)
