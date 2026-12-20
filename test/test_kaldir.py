@@ -10,16 +10,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail[-900:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 defaults = yaml.safe_load((ROOT / "roles/hardening_remove/defaults/main.yml").read_text(encoding="utf-8"))
@@ -187,4 +180,4 @@ for act, keys in (("kaldir_onizle", ["silinecek", "atlanan"]), ("kaldir", ["sili
 check("kaldir requires kaldir_onizle, type-server-name", comp["kaldir"]["requires"] == ["kaldir_onizle"] and comp["kaldir"]["confirm"] == "type-server-name" and comp["kaldir_geri_yukle"]["confirm"] == "type-server-name")
 check("kaldir silen eylem: effects changes-config + destructive, geri yukleme ve onizlemede destructive YOK", {"changes-config", "destructive"} <= set(comp["kaldir"]["effects"]) and "destructive" not in comp["kaldir_geri_yukle"]["effects"] and "destructive" not in comp["kaldir_onizle"]["effects"])
 check("kaldir_onizle salt okunur (effects bos, confirm none)", comp["kaldir_onizle"]["effects"] == [] and comp["kaldir_onizle"]["confirm"] == "none")
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

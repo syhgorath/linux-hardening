@@ -19,16 +19,9 @@ ENROLL = ROOT / "scripts/access2fa-enroll.sh"
 OFF = ROOT / "roles/hardening_access2fa/files/hardening-access2fa.sh"
 ME = getpass.getuser()
 PAROLA, SIR = "KANARYA-PAROLA-7731", "KANARYASIR234567"
-fails = 0
-
-
-def check(name, cond, detail=""):
-    global fails
-    if cond:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 TMP = Path(tempfile.mkdtemp())
@@ -235,5 +228,5 @@ rc, out = off("off")
 check("2FA ile ilgisiz bekleyen geri almaya dokunulmaz", rc == 0 and p("/var/lib/hardening-rollback/armed").exists(), out)
 
 shutil.rmtree(TMP, ignore_errors=True)
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

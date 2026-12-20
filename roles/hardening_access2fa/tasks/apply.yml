@@ -131,11 +131,13 @@
       ansible.builtin.fail:
         msg: "İki adımlı giriş açılamadı ({{ ansible_failed_task.name }}); önceki duruma dönüldü."
 
+- name: Work out whether this run changed anything
+  ansible.builtin.set_fact:
+    hardening_access2fa_changed: "{{ not (hardening_access2fa_in_place | bool) and not ansible_check_mode }}"
+
 - name: Show the result line
-  vars:
-    changed: "{{ not hardening_access2fa_in_place | bool and not ansible_check_mode }}"
   ansible.builtin.debug:
     msg: >-
-      {{ 'SSHPOCKET_RESULT linux-hardening.access2fa_apply totp=' ~ ('yes' if changed | bool or hardening_access2fa_active | bool else 'no')
-         ~ ' pending=' ~ ('yes' if changed | bool else 'no')
-         ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if changed | bool else '') ~ '\n' }}
+      {{ 'SSHPOCKET_RESULT linux-hardening.access2fa_apply totp=' ~ ('yes' if hardening_access2fa_changed | bool or hardening_access2fa_active | bool else 'no')
+         ~ ' pending=' ~ ('yes' if hardening_access2fa_changed | bool else 'no')
+         ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if hardening_access2fa_changed | bool else '') ~ '\n' }}

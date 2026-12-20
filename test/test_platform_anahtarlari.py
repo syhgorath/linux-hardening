@@ -12,16 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {str(detail)[-500:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 comp = yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))
@@ -148,4 +141,4 @@ tk = next(x for x in tasks if x.get("name") == "Install unattended-upgrades")
 check("unattended-upgrades kurulum gorevi anahtara bagli", "hardening_unattended_upgrades | bool" in str(tk.get("when")))
 kb = [x for x in tasks if "pvebanner" in x.get("name", "") and "Keep" in x.get("name", "")]
 check("Proxmox banner drop-in'i yasal uyari anahtarina da bagli", kb and "hardening_legal_banner | bool" in str(kb[0].get("when")))
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

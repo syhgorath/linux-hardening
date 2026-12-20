@@ -12,16 +12,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "test/fixtures/lynis-report-ornek.dat"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {str(detail)[-900:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 HEADER = ["kimlik", "risk", "tur", "aciklama", "ayrinti", "oneri", "alan", "deger", "kapanir_varsayilan", "platform"]
@@ -136,5 +129,5 @@ check("audit.yml bulgular gorevini cagirir, check modunda degil", re.search(r"in
 cp = (ROOT / "ansible.cfg").read_text(encoding="utf-8")
 check("ansible.cfg filter_plugins tanimli", "filter_plugins = ./filter_plugins" in cp)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

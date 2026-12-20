@@ -13,7 +13,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 CONF = """# Configuration for remembering the last passwords used by a user.
 #
@@ -37,15 +39,6 @@ CONF = """# Configuration for remembering the last passwords used by a user.
 # The default is /etc/security/opasswd.
 # file = /etc/security/opasswd
 """
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
 
 
 def eq(name, want, got):
@@ -115,4 +108,4 @@ with tempfile.TemporaryDirectory() as t:
 for k, want in (("hardening_pam_pwhistory_remember", ("int", 0, 0, 400)), ("hardening_pam_pwhistory_enforce_for_root", ("bool", False, None, None))):
     v = next(x for x in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if isinstance(x, dict) and x["name"] == k)
     check(f"component.yml {k}: tur/varsayilan/aralik, warn_if yok", (v["type"], v["default"], v.get("min"), v.get("max")) == want and "warn_if" not in v, str(v))
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

@@ -13,16 +13,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_pve_report/tasks/main.yml").read_text(encoding="utf-8"))
@@ -87,4 +80,4 @@ o4 = chain(VER, [s.replace("CLUSTERED=no", "CLUSTERED=yes").replace("QEMU=0", "Q
 check("   kume + 4 VM / 2 CT zincirden gecer", "küme" in o4.get("summary", "") and "4 VM / 2 CT" in o4.get("summary", ""), str(o4)[:200])
 o5 = chain("", STATE, SERV, NET)
 check("   pveversion bos (Proxmox degil) -> unknown", o5.get("status") == "unknown")
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

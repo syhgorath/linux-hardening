@@ -11,16 +11,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_auditd/files/audit_l2_rules.py"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def run(cfg):
@@ -80,5 +73,5 @@ cj = yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))
 v = next((x for x in cj["vars"] if x["name"] == "hardening_auditd_cis_l2"), None)
 check("component.yml: hardening_auditd_cis_l2 bool, false, warn_if true", bool(v) and v["type"] == "bool" and v["default"] is False and v.get("warn_if") is True)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

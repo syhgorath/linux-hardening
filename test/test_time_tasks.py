@@ -10,17 +10,10 @@ ROOT = Path(__file__).resolve().parent.parent
 tasks = yaml.safe_load((ROOT / "roles/hardening_time/tasks/main.yml").read_text(encoding="utf-8"))
 defaults = yaml.safe_load((ROOT / "roles/hardening_time/defaults/main.yml").read_text(encoding="utf-8"))
 play = yaml.safe_load((ROOT / "playbooks/harden.yml").read_text(encoding="utf-8"))[0]
-fails = 0
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 READ_ONLY = {"ansible.builtin.command", "ansible.builtin.script", "ansible.builtin.set_fact", "ansible.builtin.debug", "ansible.builtin.systemd"}
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
 
 
 def walk(ts):
@@ -99,4 +92,4 @@ check("başka saat değiştiren komut yok (date -s, timedatectl set-*, hwclock, 
 cv = next((x for x in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if isinstance(x, dict) and x["name"] == "hardening_time_makestep"), None)
 check("component.yml: bool, varsayılan false, warn_if true (saati sıçratır)", bool(cv) and cv["type"] == "bool" and cv["default"] is False and cv.get("warn_if") is True)
 
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

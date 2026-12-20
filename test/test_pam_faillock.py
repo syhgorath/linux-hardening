@@ -12,7 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 GOOD_AUTH = """auth\trequisite    pam_faillock.so preauth
 auth\t[success=2 default=ignore]\tpam_unix.so nullok try_first_pass
@@ -58,15 +60,6 @@ CONF = """# Configuration for locking the user after multiple failed authenticat
 # This option implies the even_deny_root option.
 # root_unlock_time = 900
 """
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
 
 
 def eq(name, want, got):
@@ -163,4 +156,4 @@ for name, v, good in (("deny=5", {"deny": 5, "unlock": 900, "interval": 900}, Tr
 for k, want in (("hardening_pam_faillock", ("bool", False, True)), ("hardening_pam_faillock_even_deny_root", ("bool", False, True))):
     v = next(x for x in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if isinstance(x, dict) and x["name"] == k)
     check(f"component.yml {k}: tur/varsayilan/warn_if", (v["type"], v["default"], v.get("warn_if")) == want, str(v))
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

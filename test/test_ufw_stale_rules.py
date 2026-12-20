@@ -11,16 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_ufw/files/stale_ssh_rules.py"
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 def run(cfg):
@@ -98,4 +91,4 @@ check("17) missing: 2222 portu için kural yok -> raporlanır", [{"src": "10.1.1
 rc, o = run({**base, "allow_from": [], "added": []})
 check("18) hata durumunda missing de boş döner (karar verilmez)", ([], True), (o.get("missing"), bool(o.get("error"))))
 
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

@@ -15,16 +15,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, cond, detail=""):
-    global fails
-    if cond:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 TMP = Path(tempfile.mkdtemp())
@@ -164,5 +157,5 @@ destructive = [t for t in v["rescue"] if str(t.get("name", "")).startswith("ROLL
 check("eski geri alma yolunun UC gorevi de 2FA acikken atlanir",
       len(destructive) == 3 and all("not (hardening_access2fa_active | default(false) | bool)" in t["when"] for t in destructive))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

@@ -16,16 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 ROLE = ROOT / "roles/hardening_docker"
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 def flat(tasks):
@@ -179,5 +172,5 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = play(tl[:2] + [{"ansible.builtin.debug": {"msg": "TANIMLI={{ hardening_auditd_docker_existing is defined }}"}}], {"hardening_auditd_docker_rules": False, "hardening_auditd_docker_paths": paths}, {"unused": 1})
     check("auditd: hardening_auditd_docker_rules=false iken hicbir yol taranmaz/eklenmez", True, "TANIMLI=False" in out)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

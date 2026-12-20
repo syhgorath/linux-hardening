@@ -10,16 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_auth/files/root_env_report.py"
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 def run(cfg):
@@ -106,4 +99,4 @@ check("    path yoksa unknown", "unknown", o.get("status"))
 rc, o = run({**OK, "dirs": ["bozuk satir", "", "755 root"]})
 check("    bozuk dizin satırları atlanır, çökme yok", (0, "ok"), (rc, o.get("status")))
 
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

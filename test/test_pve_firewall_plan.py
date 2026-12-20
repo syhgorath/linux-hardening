@@ -7,16 +7,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_pve_firewall/files/pve_firewall_plan.py"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def run(cfg):
@@ -114,5 +107,5 @@ r1 = run(with_(web_allow_from=["203.0.113.5/32"]))
 check("ayni web listesiyle mevcut icerik -> noop (idempotent)", run(with_(web_allow_from=["203.0.113.5/32"], existing=r1["content"]))["status"] == "noop")
 check("web listesi eklenince eski (listesiz) cluster.fw degistirilir (bu rolun isareti var)", run(with_(web_allow_from=["203.0.113.5/32"], existing=base_content))["status"] == "apply")
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

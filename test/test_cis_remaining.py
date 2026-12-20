@@ -13,16 +13,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def ansible(tasks, extra_vars, hosts_vars=None):
@@ -161,5 +154,5 @@ check("rapor varsayilan ACIK, onayli dinleyici listesi bos", rd["hardening_repor
 hy = (ROOT / "playbooks/harden.yml").read_text(encoding="utf-8")
 check("harden.yml rapor rolunu `report` etiketiyle calistirir, ufw/ssh'tan ONCE", "{ role: hardening_report, tags: [report] }" in hy and hy.index("hardening_report") < hy.index("role: hardening_ufw"))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

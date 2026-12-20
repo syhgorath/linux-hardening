@@ -10,16 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "roles/hardening_pve_report/files/pve_report.py"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def run(cfg):
@@ -94,4 +87,4 @@ rc, o = run({})
 check("   bos girdi: unknown, cokme yok", (0, "unknown"), (rc, o.get("status")))
 rc, o = run({**REAL, "qemu_count": "x", "lxc_count": None})
 check("   qemu_count/lxc_count sayi degil ya da bos: cokmez, 0 sayilir", (0, "0 VM / 0 CT"), (rc, "0 VM / 0 CT" in o.get("summary", "") and "0 VM / 0 CT" or o.get("summary")))
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

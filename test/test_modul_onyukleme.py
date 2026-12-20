@@ -12,20 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 def play(tasks, vars_=None, extra=None):
@@ -121,5 +110,5 @@ cv = {v["name"]: v for v in comp["vars"] if isinstance(v, dict)}
 check("component.yml: hardening_ssh_max_sessions min 1 max 10", (cv["hardening_ssh_max_sessions"].get("min"), cv["hardening_ssh_max_sessions"].get("max")) == (1, 10))
 check("component.yml: hardening_auditd_backlog_limit min 0 (negatif olmaz)", cv["hardening_auditd_backlog_limit"].get("min") == 0)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

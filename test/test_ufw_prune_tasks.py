@@ -11,16 +11,9 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 tasks = yaml.safe_load((ROOT / "roles/hardening_ufw/tasks/main.yml").read_text(encoding="utf-8"))
 defaults = yaml.safe_load((ROOT / "roles/hardening_ufw/defaults/main.yml").read_text(encoding="utf-8"))
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def find(pred):
@@ -69,4 +62,4 @@ for label, i in (("silme sonrası okuma", vread_i), ("silme sonrası doğrulama"
 
 script = (ROOT / "roles/hardening_ufw/files/stale_ssh_rules.py").read_text(encoding="utf-8")
 check("betik kendi başına silme yapmaz (yalnızca karar verir)", "subprocess" not in script and "os.system" not in script)
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

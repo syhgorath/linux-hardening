@@ -12,16 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "filter_plugins"))
 from hardening_net import hardening_ignoreip_effective, hardening_ip_in_list  # noqa: E402
 
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {str(detail)[-700:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 # --- filtre: efektif ignoreip (yerel adresler HER ZAMAN, kullanici degeri EKLENIR) ---
@@ -91,5 +84,5 @@ check("rol ignoreip'i hesaplamaz (set_fact yok)", "ignoreip_effective" not in ma
 dflt = yaml.safe_load((ROOT / "roles/hardening_fail2ban/defaults/main.yml").read_text(encoding="utf-8"))
 check("varsayilan ignoreip bos (yerel adresler koddan), bantime 10m", dflt["hardening_fail2ban_ignoreip"] == "" and dflt["hardening_fail2ban_bantime"] == "10m", dflt)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

@@ -12,7 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 # Ubuntu 26.04 /etc/pam.d/su (yorumlar kısaltıldı; sıra ve yorumlu pam_wheel örnek satırları gerçeğiyle aynı)
 SU = """#
@@ -36,15 +38,6 @@ session    required   pam_limits.so
 @include common-account
 @include common-session
 """
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_sudo/tasks/main.yml").read_text(encoding="utf-8"))
@@ -92,5 +85,5 @@ for bad in ("a b", "x;rm", "Grup", "-x", "", "a" * 33, "x\nauth sufficient pam_p
 
 v = next((x for x in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if isinstance(x, dict) and x["name"] == "hardening_su_restrict"), None)
 check("component.yml: bool, varsayilan false, warn_if true (davranis degistirir)", (True, False, True), (v["type"] == "bool", v["default"], v.get("warn_if") is True))
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

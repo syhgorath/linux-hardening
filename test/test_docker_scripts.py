@@ -12,16 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "roles/hardening_docker/files/docker_report.py"
 MERGE = ROOT / "roles/hardening_docker/files/docker_daemon_merge.py"
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 def run(script, cfg):
@@ -116,5 +109,5 @@ check("23) bos settings: degisiklik yok", False, o["changed"])
 rc, o = run(MERGE, {"existing": "  \n", "settings": {"experimental": False}})
 check("24) yalniz bosluk: bos sayilir", (True, {"experimental": False}), (o["changed"], json.loads(o["text"])))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

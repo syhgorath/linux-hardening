@@ -14,16 +14,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_sudo/tasks/main.yml").read_text(encoding="utf-8"))
@@ -119,5 +112,5 @@ for is_rs in (False, True):
 if not visudo:
     print("  --   visudo bulunamadi: uretilen icerik dogrulanmadi (atlandi)")
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-sys.exit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+sys.exit(1 if lib.fails else 0)

@@ -10,16 +10,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail[-600:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def run(extra):
@@ -51,4 +44,4 @@ with tempfile.TemporaryDirectory() as d:
     check("2. kosu changed=0", rc == 0 and "changed=0" in out, out[-1500:])
     rc, out = run({**base, "hardening_platform": "proxmox-host", "hardening_pve_keep_banner": False})
     check("false: drop-in silinir", rc == 0 and not drop.exists(), out[-1500:])
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)

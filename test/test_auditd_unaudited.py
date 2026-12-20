@@ -16,16 +16,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 tasks = yaml.safe_load((ROOT / "roles/hardening_auditd/tasks/main.yml").read_text(encoding="utf-8"))
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 finder = [t for t in tasks if "ansible.builtin.shell" in t and "etimes" in str(t["ansible.builtin.shell"])]
@@ -88,4 +81,4 @@ rc, out = run("", 100)
 check("MainPID alınamazsa çıktı boş, çıkış 0", (0, []), (rc, out))
 rc, out = run(1234, "")
 check("auditd süresi okunamazsa çıktı boş, çıkış 0", (0, []), (rc, out))
-sys.exit(1 if fails else 0)
+sys.exit(1 if lib.fails else 0)
