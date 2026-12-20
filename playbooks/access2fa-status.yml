@@ -1,0 +1,10 @@
+# İki adımlı giriş durumu (salt okunur, sudo'suz). docs/design/2fa-knock.md dilim 1.3
+- name: Two-step login status
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Two-step login status
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: status

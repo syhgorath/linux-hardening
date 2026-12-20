@@ -1,0 +1,11 @@
+---
+# Yalnız paket kurar; PAM, sshd ve güvenlik duvarına dokunmaz (erişim değişmez).
+- name: Check the platform
+  ansible.builtin.include_tasks: platform.yml
+
+- name: Install the two-step login packages
+  ansible.builtin.apt:
+    name: "{{ hardening_access2fa_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600

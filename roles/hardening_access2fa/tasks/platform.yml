@@ -1,0 +1,16 @@
+---
+- name: Check that this system supports two-step login
+  ansible.builtin.script:
+    cmd: access2fa_check.py --mode platform --root '{{ hardening_access2fa_root }}'
+    executable: python3
+  register: hardening_access2fa_platform_raw
+  changed_when: false
+  check_mode: false
+
+- name: Refuse an unsupported system
+  vars:
+    report: "{{ hardening_access2fa_platform_raw.stdout | from_json }}"
+  ansible.builtin.assert:
+    that: report.problems | length == 0
+    fail_msg: "{{ report.problems | join(' ') }} Hiçbir şey değiştirilmedi."
+    quiet: true

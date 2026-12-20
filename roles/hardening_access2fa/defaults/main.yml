@@ -1,0 +1,6 @@
+---
+# İki adımlı giriş (docs/design/2fa-knock.md), aşama 1. Testlerde değiştirilen iç ayarlar; kullanıcı ayarı değildir.
+hardening_access2fa_root: ""   # denetim betiğinin okuduğu dosya kökü (testlerde sahte ağaç)
+hardening_access2fa_packages: [libpam-google-authenticator, libqrencode4]
+hardening_access2fa_state_path: /etc/linux-hardening/access2fa.state
+hardening_access2fa_rollback_dir: /var/lib/hardening-rollback

@@ -1,0 +1,27 @@
+---
+# SALT OKUNUR, sudo'suz. totp: durum dosyasından (0644). pending: geri alma klasörü yalnız root'a açıktır; okunamıyorsa "unknown" yazılır
+# ("no" sanılmasın), klasör hiç yoksa "no".
+- name: Look for the two-step login state file
+  ansible.builtin.stat:
+    path: "{{ hardening_access2fa_state_path }}"
+    get_checksum: false
+  register: hardening_access2fa_status_stat
+
+- name: Read the two-step login state file
+  ansible.builtin.slurp:
+    src: "{{ hardening_access2fa_state_path }}"
+  register: hardening_access2fa_status_file
+  when: hardening_access2fa_status_stat.stat.exists
+
+- name: Look for the rollback state folder
+  ansible.builtin.stat:
+    path: "{{ hardening_access2fa_rollback_dir }}"
+    get_checksum: false
+  register: hardening_access2fa_status_dir
+
+- name: Show the result line
+  vars:
+    totp: "{{ 'yes' if 'content' in hardening_access2fa_status_file and 'totp=yes' in (hardening_access2fa_status_file.content | b64decode).splitlines() else 'no' }}"
+    pending: "{{ 'unknown' if hardening_access2fa_status_dir.stat.exists else 'no' }}"
+  ansible.builtin.debug:
+    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_status totp={{ totp }} pending={{ pending }}\n"
