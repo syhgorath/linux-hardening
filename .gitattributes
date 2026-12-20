@@ -3,7 +3,10 @@
 .gitignore export-ignore
 .ansible-lint export-ignore
 .github export-ignore
-scripts export-ignore
+scripts/check-consistency.py export-ignore
+scripts/make-component-json.py export-ignore
+scripts/release.sh export-ignore
+scripts/release-publish.sh export-ignore
 scans export-ignore
 docs/RELEASING.md export-ignore
 test export-ignore

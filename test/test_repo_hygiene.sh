@@ -24,10 +24,10 @@ expect_eq "VERSION == component.yml version" "$v" "$(grep -E '^version:' compone
 
 echo "-- paket icerigi (git archive)"
 tar_list=$(git archive --format=tar --prefix=linux-hardening-"$v"/ HEAD | tar -t)
-for must in VERSION component.yml component.json CHANGELOG.md LICENSE requirements.txt requirements.in playbooks/harden.yml playbooks/audit.yml roles/hardening_ssh/tasks/main.yml docs/SUPPORT.md; do
+for must in scripts/access2fa-enroll.sh VERSION component.yml component.json CHANGELOG.md LICENSE requirements.txt requirements.in playbooks/harden.yml playbooks/audit.yml roles/hardening_ssh/tasks/main.yml docs/SUPPORT.md; do
   if printf '%s\n' "$tar_list" | grep -qx "linux-hardening-$v/$must"; then ok "pakette var: $must"; else bad "pakette EKSIK: $must"; fi
 done
-for mustnot in '\.gitattributes' '\.gitignore' '\.ansible-lint' '\.github/' 'scripts/' 'scans/' 'test/' 'docs/RELEASING\.md' 'requirements-dev'; do
+for mustnot in '\.gitattributes' '\.gitignore' '\.ansible-lint' '\.github/' 'scripts/check-consistency' 'scripts/make-component-json' 'scripts/release' 'scans/' 'test/' 'docs/RELEASING\.md' 'requirements-dev'; do
   if printf '%s\n' "$tar_list" | grep -qE "^linux-hardening-$v/$mustnot"; then bad "pakette OLMAMALI: $mustnot"; else ok "pakette yok: $mustnot"; fi
 done
 roots=$(printf '%s\n' "$tar_list" | cut -d/ -f1 | sort -u)
