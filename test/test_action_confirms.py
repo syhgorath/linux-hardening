@@ -35,6 +35,13 @@ WANT = {
     "kaldir_onizle": "none",
     "kaldir": "type-server-name",
     "kaldir_geri_yukle": "type-server-name",
+    "access2fa_status": "none",
+    "access2fa_prepare": "yes-no",
+    "access2fa_enroll": "yes-no",
+    "access2fa_preview": "none",
+    "access2fa_apply": "type-server-name",
+    "access2fa_confirm": "yes-no",
+    "access2fa_disable": "type-server-name",
 }
 
 for fname, comp in (
