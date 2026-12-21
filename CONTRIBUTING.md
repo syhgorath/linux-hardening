@@ -32,6 +32,11 @@ test/run-all.sh summary          # adında "summary" geçen testler
 PR açmadan önce `test/run-all.sh` temiz olmalı. Testler gerçek sunucuya dokunmaz (yerel bağlantı, sahte `SSH_CONNECTION`,
 sahte `id`, geçici dizinler). Test listesi için [README.md](README.md) "Testler" bölümüne bakın.
 
+**Gerçek sistem denemesi (isteğe bağlı, CI'da koşmaz):** `test/e2e/lab-erisim.sh` ssh, sudo ve PAM (faillock) rollerini systemd'li bir Ubuntu 26.04
+konteynerinde uygular; gerçek `sshd`/`sudo`/PAM'in yapılandırmayı kabul ettiğini, erişimin korunduğunu ve hesap kilitlemenin gerçekten çalıştığını
+doğrular (yaklaşık 1 dk). Gerekenler: docker (macOS'ta Colima), `sshpocket-lab:ubuntu26` imajı (utility deposu `test/e2e/lab/Dockerfile`), PATH'te
+`ansible-playbook`. Roller (ssh, sudo, pam_faillock, rollback) değişince koşturun: `test/e2e/lab-erisim.sh`.
+
 ### Sık karşılaşılanlar
 - **Golden dosyalar** (`test/golden/`) varsayılan şablon çıktılarıdır. Bilerek değiştirdiyseniz:
   `UPDATE_GOLDEN=1 python3 -I test/test_templates.py` ve farkı PR'da açıklayın.
