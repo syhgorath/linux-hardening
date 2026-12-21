@@ -4,22 +4,16 @@ Gercekte (SSH, sudo parola ister) `failed_when: false` kayitlarinda `stdout_line
 SIMULE edilir ve rolun gercek koruma gorevleri gercek Ansible ile calistirilir. Sonra degerlendirme/ayristirma/uyari gorevlerinin hepsinin ayni kosula bagli oldugu denetlenir."""
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 inner = yaml.safe_load((ROOT / "roles/hardening_report/tasks/main.yml").read_text(encoding="utf-8"))[0]["block"]
@@ -52,5 +46,5 @@ gated = ["Evaluate the system report", "Parse the system report", "Warn from the
 for g in gated:
     check(f"'{g}' reads_ok kosuluna bagli", "hardening_report_reads_ok" in str(by[g].get("when", "")), str(by[g].get("when")))
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-raise SystemExit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+raise SystemExit(1 if lib.fails else 0)

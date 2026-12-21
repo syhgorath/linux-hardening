@@ -8,22 +8,16 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, want, got):
-    global fails
-    if want == got:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name}: beklenen={want!r} gercek={got!r}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check_eq as check  # noqa: E402
 
 
 def play(d, create):
@@ -109,4 +103,4 @@ with tempfile.TemporaryDirectory() as d:
     check("  mesaj nedeni soyler", True, "Tarama dizini belirlenemedi" in r.stdout + r.stderr)
     check("  dizin belirlenmedi", None, sd)
 
-raise SystemExit(1 if fails else 0)
+raise SystemExit(1 if lib.fails else 0)

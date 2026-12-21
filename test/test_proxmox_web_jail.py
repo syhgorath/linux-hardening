@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check, load  # noqa: E402
+from lib import check, load, when_text as w  # noqa: E402
 
 
 def play(tasks, extra=None):
@@ -24,11 +24,6 @@ def play(tasks, extra=None):
         r = subprocess.run(["ansible-playbook", "-i", str(ROOT / "test/inventory-local.yml"), str(pb)] + (["-e", json.dumps(extra)] if extra else []), capture_output=True, text=True,
                            stdin=subprocess.DEVNULL, env={**os.environ, "ANSIBLE_CONFIG": str(ROOT / "test/ansible-test.cfg")})
         return r.returncode, r.stdout + r.stderr
-
-
-def w(t):
-    x = t.get("when")
-    return " ".join(x) if isinstance(x, list) else str(x)
 
 
 check("varsayilan KAPALI", load("roles/hardening_fail2ban/defaults/main.yml")["hardening_fail2ban_pve_web"] is False)

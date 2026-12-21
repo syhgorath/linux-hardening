@@ -3,26 +3,16 @@
 Varsayilanlar ESKI sabitlerle ayni olmali (davranis degismez); gecersiz degerler yazilmadan reddedilir. Gercek Ansible ile."""
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail[-500:]}")
-
-
-def load(p):
-    return yaml.safe_load((ROOT / p).read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check, load  # noqa: E402
 
 
 sd, ud = load("roles/hardening_ssh/defaults/main.yml"), load("roles/hardening_sudo/defaults/main.yml")
@@ -102,5 +92,5 @@ for k in list(OLD) + ["hardening_sudo_use_pty", "hardening_sudo_timestamp_timeou
     check(f"component.yml {k}: varsayilan koddakiyle ayni", d == {**OLD, **ud}[k] and type(d) is type({**OLD, **ud}[k]))
 check("x11/agent forwarding: true warn_if; sudo use_pty false warn_if", cv["hardening_ssh_x11_forwarding"]["warn_if"] is True and cv["hardening_ssh_agent_forwarding"]["warn_if"] is True and cv["hardening_sudo_use_pty"]["warn_if"] is False)
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-raise SystemExit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+raise SystemExit(1 if lib.fails else 0)

@@ -17,7 +17,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check_eq as check, load  # noqa: E402
+from lib import check_eq as check, load, play_tasks as play  # noqa: E402
 
 
 def task(role, name):
@@ -25,17 +25,6 @@ def task(role, name):
         if t.get("name") == name:
             return t
     raise SystemExit(f"görev yok: {role}: {name}")
-
-
-def play(tasks, vars_=None, check_mode=False):
-    with tempfile.TemporaryDirectory() as d:
-        pb = Path(d) / "p.yml"
-        pb.write_text(yaml.safe_dump([{"hosts": "localhost", "connection": "local", "gather_facts": False,
-                                       "vars": vars_ or {}, "tasks": tasks}], allow_unicode=True), encoding="utf-8")
-        cmd = ["ansible-playbook", "-i", str(ROOT / "test/inventory-local.yml"), str(pb)] + (["--check"] if check_mode else [])
-        r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                           env={**os.environ, "ANSIBLE_CONFIG": str(ROOT / "test/ansible-test.cfg")})
-        return r.returncode, r.stdout + r.stderr
 
 
 # 1) varsayılanlar: riskli olanlar kapalı, güvenli olan açık

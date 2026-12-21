@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -21,16 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECK = ROOT / "roles/hardening_files/files/grub_check.py"
 FIXTURE = (ROOT / "test/fixtures/grub-ubuntu2604-parolali.cfg").read_text(encoding="utf-8")
 HASH = "grub.pbkdf2.sha512.10000.AAAA.BBBB"
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {str(detail)[-600:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 def verify(text, unrestricted=True, user="grubadmin", pw_hash=HASH):
@@ -189,5 +183,5 @@ cv = {v["name"]: v for v in yaml.safe_load((ROOT / "component.yml").read_text(en
 check("component.yml: ozet varsayilan BOS (kapali), kullanici grubadmin, unrestricted_boot true", cv["hardening_grub_password_hash"]["default"] == "" and cv["hardening_grub_superuser"]["default"] == "grubadmin" and cv["hardening_grub_unrestricted_boot"]["default"] is True)
 check("   varsayilan rol degerleri component.yml ile ayni", yaml.safe_load((ROOT / "roles/hardening_files/defaults/main.yml").read_text(encoding="utf-8"))["hardening_grub_password_hash"] == "")
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-raise SystemExit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+raise SystemExit(1 if lib.fails else 0)
