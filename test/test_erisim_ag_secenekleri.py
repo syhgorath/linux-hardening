@@ -13,21 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check, load  # noqa: E402
-
-
-def play(tasks, vars_=None, extra=None):
-    with tempfile.TemporaryDirectory() as d:
-        pb = Path(d) / "p.yml"
-        pb.write_text(yaml.safe_dump([{"hosts": "localhost", "connection": "local", "gather_facts": False, "vars": vars_ or {}, "tasks": tasks}]), encoding="utf-8")
-        r = subprocess.run(["ansible-playbook", "-i", str(ROOT / "test/inventory-local.yml"), str(pb)] + (["-e", json.dumps(extra)] if extra else []), capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL, env={**os.environ, "ANSIBLE_CONFIG": str(ROOT / "test/ansible-test.cfg")})
-        return r.returncode, r.stdout + r.stderr
-
-
-def w(t):
-    x = t.get("when")
-    return " ".join(x) if isinstance(x, list) else str(x)
+from lib import check, load, play_tasks as play, when_text as w  # noqa: E402
 
 
 # ---- varsayilanlar ----

@@ -15,11 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check  # noqa: E402
-
-
-def eq(name, want, got):
-    check(name, want == got, f"beklenen={want!r} gercek={got!r}")
+from lib import check, eq  # noqa: E402
 
 
 def walk(ts):

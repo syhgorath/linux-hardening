@@ -4,22 +4,16 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-fails = 0
-
-
-def check(name, ok, detail=""):
-    global fails
-    if ok:
-        print(f"  ok   {name}")
-    else:
-        fails += 1
-        print(f"  FAIL {name} {detail[-500:]}")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lib  # noqa: E402
+from lib import check  # noqa: E402
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_base/tasks/main.yml").read_text(encoding="utf-8"))
@@ -69,5 +63,5 @@ check("NOT: yalniz proxmox-host + apt_upgrade acik + hold kapali", n1 and not n2
 cv = {v["name"]: v for v in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"]}
 check("component.yml: hold KAPALI, yalniz proxmox-host", cv["hardening_pve_apt_hold"]["default"] is False and cv["hardening_pve_apt_hold"]["platforms"] == ["proxmox-host"] and cv["hardening_pve_apt_hold_packages"]["platforms"] == ["proxmox-host"])
 
-print("TAMAM" if fails == 0 else f"BASARISIZ: {fails}")
-raise SystemExit(1 if fails else 0)
+print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
+raise SystemExit(1 if lib.fails else 0)

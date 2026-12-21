@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check  # noqa: E402
+from lib import check, eq  # noqa: E402
 
 GOOD_AUTH = """auth\trequisite    pam_faillock.so preauth
 auth\t[success=2 default=ignore]\tpam_unix.so nullok try_first_pass
@@ -60,10 +60,6 @@ CONF = """# Configuration for locking the user after multiple failed authenticat
 # This option implies the even_deny_root option.
 # root_unlock_time = 900
 """
-
-
-def eq(name, want, got):
-    check(name, want == got, f"beklenen={want!r} gercek={got!r}")
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_pam_faillock/tasks/main.yml").read_text(encoding="utf-8"))

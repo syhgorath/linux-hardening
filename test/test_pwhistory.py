@@ -15,7 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check  # noqa: E402
+from lib import check, eq  # noqa: E402
 
 CONF = """# Configuration for remembering the last passwords used by a user.
 #
@@ -39,10 +39,6 @@ CONF = """# Configuration for remembering the last passwords used by a user.
 # The default is /etc/security/opasswd.
 # file = /etc/security/opasswd
 """
-
-
-def eq(name, want, got):
-    check(name, want == got, f"beklenen={want!r} gercek={got!r}")
 
 
 tasks = yaml.safe_load((ROOT / "roles/hardening_auth/tasks/main.yml").read_text(encoding="utf-8"))

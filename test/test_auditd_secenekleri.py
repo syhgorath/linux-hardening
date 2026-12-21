@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lib  # noqa: E402
-from lib import check, load  # noqa: E402
+from lib import check, load, when_text as w  # noqa: E402
 
 
 def ap(pb, extra=None):
@@ -34,11 +34,6 @@ def need(n):
     t = by.get(n)
     check(f"gorev var: {n}", t is not None)
     return t or {}
-
-
-def w(t):
-    x = t.get("when")
-    return " ".join(x) if isinstance(x, list) else str(x)
 
 
 # ---- auditd.conf: gercek lineinfile (gorevin kendisi, yol degistirilmis) ----
