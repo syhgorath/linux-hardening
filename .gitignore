@@ -26,3 +26,19 @@ dist/
 # Python bayt kodu
 __pycache__/
 *.pyc
+
+# Yapay zekâ aracı talimatları ve yerel ayarları (kişisel; depoya girmez)
+AGENTS.md
+AGENTS.*.md
+CLAUDE.md
+CLAUDE.*.md
+GEMINI.md
+GEMINI.*.md
+.github/copilot-instructions.md
+.claude/
+.agents/
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.mcp.json
