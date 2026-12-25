@@ -42,3 +42,7 @@ GEMINI.*.md
 .cursor/
 .cursorrules
 .mcp.json
+
+# İç notlar (taslaklar, tamamlanmış tasarımlar, deneme günlükleri); yalnız yerelde tutulur
+docs/deneme-matrisi.md
+docs/design/ek-secenekler/inceleme-notlari.md

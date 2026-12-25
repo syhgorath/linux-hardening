@@ -70,7 +70,7 @@ SSHPOCKET_RESULT linux-hardening.platform_detect platform=generic hint=raspberry
 - **Alternatif (reddedildi):** sshpocket'in ssh ile `/etc/pve`'ye bakması. Proxmox bilgisini sshpocket'e taşır (ilke 3'ü bozar) ve her yeni platformda onu da değiştirmek gerekir. Açık soru 2.
 
 ## 7. Manifest önerisi
-sshpocket notuyla (docs/sunucu-ekleme-platform-secimi.md) uzlaşılan adlar. Hepsi **isteğe bağlı** üst düzey alanlar; `platform_var` zaten var.
+sshpocket tarafıyla uzlaşılan adlar. Hepsi **isteğe bağlı** üst düzey alanlar; `platform_var` zaten var.
 
 ```yaml
 platform_var: hardening_platform          # mevcut
