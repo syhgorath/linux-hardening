@@ -140,4 +140,4 @@
     msg: >-
       {{ 'SSHPOCKET_RESULT linux-hardening.access2fa_apply totp=' ~ ('yes' if hardening_access2fa_changed | bool or hardening_access2fa_active | bool else 'no')
          ~ ' pending=' ~ ('yes' if hardening_access2fa_changed | bool else 'no')
-         ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if hardening_access2fa_changed | bool else '') ~ '\n' }}
+         ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if hardening_access2fa_changed | bool else '') }}

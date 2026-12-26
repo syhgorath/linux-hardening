@@ -57,7 +57,11 @@ trap 'exit 130' INT TERM HUP
 
 echo
 echo "Aşağıdaki QR kodu telefondaki doğrulayıcıya okutun, sonra uygulamanın gösterdiği kodu yazın."
-google-authenticator -t -d -f -r 3 -R 30 -w 3 -s "$work/secret" || die "kayıt tamamlanmadı; mevcut durum değiştirilmedi."
+# Küçük QR (49x25): aracın varsayılanı (98x49) gömülü terminale sığmaz, kesik QR okunmaz. Yeni sürümde düz UTF8 koyu terminalde renkleri
+# ters çizer ve bazı telefon uygulamaları okumaz; UTF8_GREY kendi açık zeminini çizer. Eski sürümde bu ad yoktur.
+qr=UTF8
+case "$(google-authenticator --help 2>&1 || true)" in *UTF8_GREY*) qr=UTF8_GREY ;; esac
+google-authenticator -t -d -f -r 3 -R 30 -w 3 -Q "$qr" -s "$work/secret" || die "kayıt tamamlanmadı; mevcut durum değiştirilmedi."
 [ -s "$work/secret" ] || die "kayıt dosyası oluşmadı; mevcut durum değiştirilmedi."
 mv -f "$work/secret" "$secret"
 
