@@ -151,6 +151,8 @@ def box(sshd_ok=True):
     p("/etc/ssh/sshd_config.d").mkdir(parents=True)
     fake("sshd", f"exit {0 if sshd_ok else 1}")
     fake("systemctl", f'echo "systemctl $*" >> "{LOG}"')
+    fake("nft", f'echo "nft $*" >> "{LOG}"; case "$1" in list) [ -e "{FS}/kapi" ] ;; delete) rm "{FS}/kapi" ;; -f) : > "{FS}/kapi" ;; esac')
+    fake("ufw", f'echo "ufw $*" >> "{LOG}"; [ "$1 $2" = "show added" ] && cat "{FS}/ufw-added" 2>/dev/null; exit 0')
 
 
 def enabled():
@@ -163,7 +165,8 @@ def enabled():
 
 def env():
     return {**os.environ, "HA_ROOT": str(FS), "HA_SSHD": str(BIN / "sshd"), "HA_SYSTEMCTL": str(BIN / "systemctl"), "HA_ROLLBACK": str(rb),
-            "HR_ROOT": str(FS), "HR_SYSTEMCTL": str(BIN / "systemctl"), "HR_SSHD": str(BIN / "sshd"), "HR_UFW": "yok-ufw"}
+            "HR_ROOT": str(FS), "HR_SYSTEMCTL": str(BIN / "systemctl"), "HR_SSHD": str(BIN / "sshd"), "HR_UFW": "yok-ufw",
+            "HA_NFT": str(BIN / "nft"), "HR_NFT": str(BIN / "nft"), "HA_UFW": str(BIN / "ufw")}
 
 
 def off(*args):
@@ -183,8 +186,9 @@ def arm():
 box()
 rc, out = off()
 check("argumansiz calismaz", rc == 2 and "kullanim" in out, out)
-rc, out = off("knock")
-check("bilinmeyen alt komut calismaz", rc == 2, out)
+for args in (("knock",), ("off", "baska"), ("off", "knock", "x")):
+    rc, out = off(*args)
+    check(f"bilinmeyen alt komut calismaz: {' '.join(args)}", rc == 2, out)
 box()
 enabled()
 rc, out = off("off")
@@ -231,6 +235,87 @@ box()
 arm()
 rc, out = off("off")
 check("2FA ile ilgisiz bekleyen geri almaya dokunulmaz", rc == 0 and p("/var/lib/hardening-rollback/armed").exists(), out)
+
+print("-- kurtarma (off knock)")
+UNITS = "/etc/systemd/system"
+KNOCK = ["/etc/linux-hardening/access2fa-gate.nft", "/etc/linux-hardening/access2fa-knockd.conf", f"{UNITS}/access2fa-gate.service",
+         f"{UNITS}/access2fa-knockd.service", f"{UNITS}/ssh.service.d/access2fa.conf", f"{UNITS}/ssh.socket.d/access2fa.conf"]
+
+
+def knock_on():
+    enabled()
+    for f in KNOCK:
+        put(f, "x\n")
+    put("/kapi", "")
+    put("/etc/linux-hardening/knock.seq", "1,2,3\n")
+    put("/etc/linux-hardening/access2fa.state", "totp=yes\nknock=yes\n")
+
+
+def knock_gone():
+    return all(read(f) is None for f in KNOCK) and read("/kapi") is None
+
+
+def two_factor_on():
+    return "google" in read("/etc/pam.d/sshd") and read("/etc/ssh/sshd_config.d/00-access-2fa.conf") is not None
+
+
+box()
+knock_on()
+rc, out = off("off", "knock")
+check("yalniz knock kapanir, 2FA KALIR", rc == 0 and knock_gone() and two_factor_on() and read("/etc/linux-hardening/access2fa.state") == "totp=yes\nknock=no\n", f"{rc} {out}")
+calls = LOG.read_text()
+check("  sshd birim ekleri kapi durmadan once kalkar", 0 <= calls.find("daemon-reload") < calls.find("disable --now"), calls)
+check("  dizi dosyasina dokunulmaz", read("/etc/linux-hardening/knock.seq") == "1,2,3\n")
+LOG.write_text("")
+rc, out = off("off", "knock")
+check("  ikinci kosu degisiklik yapmaz", rc == 0 and "zaten kapali" in out and "disable" not in LOG.read_text() and "reload" not in LOG.read_text(), out)
+box()
+enabled()
+rc, out = off("off", "knock")
+check("knock hic kurulmamis: 2FA'ya ve durum dosyasina dokunulmaz", rc == 0 and two_factor_on() and read("/etc/linux-hardening/access2fa.state") == "totp=yes\n", out)
+box()
+knock_on()
+rc, out = off("off")
+check("off: knock da 2FA da kapanir", rc == 0 and knock_gone() and not two_factor_on() and read("/etc/linux-hardening/access2fa.state") == "totp=no\nknock=no\n", out)
+box()
+knock_on()
+put("/etc/linux-hardening/access2fa.state", "totp=yes\n")
+rc, out = off("off", "knock")
+check("yarim kurulum (durum dosyasi yazilmamis) da temizlenir", rc == 0 and knock_gone() and two_factor_on(), out)
+for ad, kurallar, silinir in [("baska SSH izni var", "ufw allow from 10.0.0.0/8 to any port 22 proto tcp\n", True), ("baska izin yok", "ufw allow 443/tcp\n", False),
+                              ("yalniz engel kurali var", "ufw deny from 10.0.0.9 to any port 22 proto tcp\n", False), ("port 2222 izni 22 sayilmaz", "ufw allow 2222/tcp\n", False)]:
+    box()
+    knock_on()
+    put("/ufw-added", kurallar + "ufw allow 22/tcp comment 'access2fa'\n")
+    rc, out = off("off", "knock")
+    check(f"ufw, {ad}: kart kurali {'silinir' if silinir else 'BIRAKILIR'}", rc == 0 and ("delete allow 22/tcp" in LOG.read_text()) == silinir, f"{LOG.read_text()} {out}")
+box()
+knock_on()
+put("/ufw-added", "ufw allow 22/tcp\nufw allow 443/tcp comment 'web'\n")
+off("off", "knock")
+check("ufw: kullanicinin kendi kurali silinmez", "--force delete" not in LOG.read_text(), LOG.read_text())
+box(sshd_ok=False)
+knock_on()
+fake("systemctl", f'echo "systemctl $*" >> "{LOG}"; case "$*" in "is-enabled --quiet ssh.socket") exit 1 ;; "is-active --quiet ssh.service") exit 3 ;; esac')
+rc, out = off("off", "knock")
+check("kapi yuzunden baslamamis sshd, sshd -t'den once baslatilir", "systemctl start ssh.service" in LOG.read_text(), LOG.read_text())
+for ad, once, sonra in [("kurulum", enabled, knock_on), ("kapatma", knock_on, enabled)]:
+    box()
+    once()
+    arm()
+    if ad == "kapatma":
+        for f in KNOCK:
+            p(f).unlink()
+    sonra()
+    rc, out = off("off", "knock")
+    iptal = not p("/var/lib/hardening-rollback/armed").exists()
+    subprocess.run(["sh", str(rb), "restore"], env=env(), capture_output=True)
+    check(f"onay bekleyen knock {ad}: sayac iptal, knock geri gelmez, 2FA kalir", rc == 0 and iptal and knock_gone() and two_factor_on(), out)
+box()
+enabled()
+arm()
+rc, out = off("off", "knock")
+check("knock'la ilgisiz bekleyen geri almaya dokunulmaz", rc == 0 and p("/var/lib/hardening-rollback/armed").exists(), out)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")

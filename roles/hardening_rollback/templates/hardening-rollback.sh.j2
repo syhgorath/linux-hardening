@@ -10,10 +10,11 @@
 #   hardening-rollback changed  erişim dosyaları arm anındaki yedekle aynı mı: "fark: <yol>" satırları ve son satırda changed=yes|no|unknown
 #
 # Kapsam: sshd drop-in, ufw dosyaları, Proxmox pve-firewall (cluster.fw), PAM (common-* dosyaları, /var/lib/pam durumu, hardening-faillock profili, faillock.conf) ve
-# iki adımlı giriş dosyaları (sshd 00-access-2fa.conf, access2fa.state, 2FA söz konusuysa /etc/pam.d/sshd; docs/design/2fa-knock.md). PAM geri alınırken
+# iki adımlı giriş dosyaları (sshd 00-access-2fa.conf, access2fa.state, 2FA söz konusuysa /etc/pam.d/sshd; docs/design/2fa-knock.md) ve knock kapısı
+# (nft tablosu, paketin knockd ayarı, iki servis, sshd birim ekleri; yalnız arm'dan beri değiştiyse). PAM geri alınırken
 # kilit sayaçları (/run/faillock) da silinir: geri alma kimseyi kilitli bırakmamalı.
 #
-# Test için ortam değişkenleri: HR_ROOT (yol öneki), HR_UFW, HR_PVEFW, HR_SSHD, HR_SYSTEMCTL, HR_SSH_SERVICE, HR_NOW (epoch saniye), HR_BOOT_ID (açılış kimliği dosyası).
+# Test için ortam değişkenleri: HR_ROOT (yol öneki), HR_UFW, HR_PVEFW, HR_SSHD, HR_NFT, HR_SYSTEMCTL, HR_SSH_SERVICE, HR_NOW (epoch saniye), HR_BOOT_ID (açılış kimliği dosyası).
 set -eu
 
 ROOT="${HR_ROOT:-}"
@@ -27,6 +28,7 @@ PVEFW="${HR_PVEFW:-pve-firewall}"
 PVE_FW_FILE="$ROOT/etc/pve/firewall/cluster.fw"
 SSHD="${HR_SSHD:-/usr/sbin/sshd}"
 SYSTEMCTL="${HR_SYSTEMCTL:-systemctl}"
+NFT="${HR_NFT:-nft}"
 DEFAULT_SSH_SERVICE='{{ hardening_ssh_service | default("ssh") }}'
 SSH_SERVICE="${HR_SSH_SERVICE:-$DEFAULT_SSH_SERVICE}"
 TIMER="hardening-rollback.timer"
@@ -44,6 +46,9 @@ FA_PAM="$ROOT/etc/pam.d/sshd"
 FA_DROPIN="$ROOT/etc/ssh/sshd_config.d/00-access-2fa.conf"
 FA_STATE="$ROOT/etc/linux-hardening/access2fa.state"
 FA_MARK='# access2fa'   # paketin /etc/pam.d/sshd'ye yazdığı satırın işareti
+KN_FILES="gate.nft knockd.conf gate.service knockd.service ssh.service.conf ssh.socket.conf"   # yollar: kn_path
+KN_GATE=access2fa-gate.service
+KN_KNOCKD=access2fa-knockd.service
 BOOT_ID="${HR_BOOT_ID:-/proc/sys/kernel/random/boot_id}"
 
 # systemd altinda (INVOCATION_ID dolu) stdout zaten journal'a (hardening-rollback etiketiyle) gider; logger'i da
@@ -71,6 +76,7 @@ do_backup() {
   pam_backup
   pve_backup
   fa_backup
+  kn_backup
   if "$UFW" status 2>/dev/null | grep -q '^Status: active'; then
     echo yes > "$STATE/ufw-active"
   else
@@ -151,6 +157,81 @@ fa_restore() {
   fi
   fa_restore_file "$FA_DROPIN" "$STATE/access2fa/dropin"
   fa_restore_file "$FA_STATE" "$STATE/access2fa/state"
+}
+
+# Knock kapisi (docs/design/2fa-knock.md 4.3): hepsi pakete ait dosyalar; dagitimin knockd.service ve /etc/knockd.conf'una dokunulmaz.
+kn_path() {
+  case "$1" in
+    gate.nft) echo "$ROOT/etc/linux-hardening/access2fa-gate.nft" ;;
+    knockd.conf) echo "$ROOT/etc/linux-hardening/access2fa-knockd.conf" ;;
+    gate.service) echo "$ROOT/etc/systemd/system/$KN_GATE" ;;
+    knockd.service) echo "$ROOT/etc/systemd/system/$KN_KNOCKD" ;;
+    ssh.service.conf) echo "$ROOT/etc/systemd/system/ssh.service.d/access2fa.conf" ;;
+    ssh.socket.conf) echo "$ROOT/etc/systemd/system/ssh.socket.d/access2fa.conf" ;;
+  esac
+}
+
+kn_clear_backup() {
+  rm -rf "${STATE:?}/knock"
+}
+
+kn_backup() {
+  kn_clear_backup
+  mkdir -p "$STATE/knock"
+  for f in $KN_FILES; do
+    if [ -e "$(kn_path "$f")" ]; then cp -p "$(kn_path "$f")" "$STATE/knock/$f"; fi
+  done
+  : > "$STATE/knock/present"
+}
+
+kn_differs() {
+  for f in $KN_FILES; do
+    if [ -e "$STATE/knock/$f" ]; then
+      cmp -s "$(kn_path "$f")" "$STATE/knock/$f" || return 0
+    elif [ -e "$(kn_path "$f")" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+kn_touched=no
+kn_restore() {
+  [ -e "$STATE/knock/present" ] || return 0   # eski surumun yedegi: dokunma
+  kn_differs || return 0                      # siradan apply knock'a dokunmaz: calisan kapi yeniden kurulmaz
+  kn_touched=yes
+  mkdir -p "$ROOT/etc/linux-hardening" "$ROOT/etc/systemd/system/ssh.service.d" "$ROOT/etc/systemd/system/ssh.socket.d"
+  # sshd birim ekleri EN ONCE: kapi durdurulurken sshd'yi de durdurmasinlar (Requires=)
+  for f in ssh.service.conf ssh.socket.conf; do fa_restore_file "$(kn_path "$f")" "$STATE/knock/$f"; done
+  "$SYSTEMCTL" daemon-reload || log "UYARI: systemd daemon-reload basarisiz"
+  if [ -e "$STATE/knock/gate.service" ]; then
+    for f in $KN_FILES; do fa_restore_file "$(kn_path "$f")" "$STATE/knock/$f"; done
+    "$SYSTEMCTL" daemon-reload || log "UYARI: systemd daemon-reload basarisiz"
+    "$SYSTEMCTL" enable "$KN_GATE" "$KN_KNOCKD" >/dev/null 2>&1 || true
+    "$SYSTEMCTL" start "$KN_GATE" || log "UYARI: knock kapisi baslatilamadi"
+    "$NFT" -f "$(kn_path gate.nft)" || log "UYARI: knock kapisi kurallari yuklenemedi"
+    "$SYSTEMCTL" restart "$KN_KNOCKD" || log "UYARI: knockd baslatilamadi"
+    log "knock kapisi onceki haline donduruldu"
+  else
+    "$SYSTEMCTL" disable --now "$KN_KNOCKD" "$KN_GATE" >/dev/null 2>&1 || true
+    "$NFT" delete table inet access2fa >/dev/null 2>&1 || true
+    if "$NFT" list table inet access2fa >/dev/null 2>&1; then log "UYARI: knock kapisi tablosu silinemedi"; fi
+    for f in $KN_FILES; do fa_restore_file "$(kn_path "$f")" "$STATE/knock/$f"; done
+    "$SYSTEMCTL" daemon-reload || log "UYARI: systemd daemon-reload basarisiz"
+    log "knock kapisi onceden yoktu: kaldirildi"
+  fi
+  rmdir "$ROOT/etc/systemd/system/ssh.service.d" "$ROOT/etc/systemd/system/ssh.socket.d" 2>/dev/null || true
+}
+
+# Kapi yuklenemediginde sshd de baslamaz (Requires=): geri almadan sonra calismiyorsa baslatilir
+kn_start_sshd() {
+  [ "$kn_touched" = yes ] || return 0
+  for u in ssh.socket "$SSH_SERVICE.service"; do
+    if "$SYSTEMCTL" is-enabled --quiet "$u" 2>/dev/null && ! "$SYSTEMCTL" is-active --quiet "$u"; then
+      "$SYSTEMCTL" reset-failed "$u" >/dev/null 2>&1 || true
+      if "$SYSTEMCTL" start "$u"; then log "$u calismiyordu: baslatildi"; else log "UYARI: $u baslatilamadi"; fi
+    fi
+  done
 }
 
 pam_clear_backup() {
@@ -249,6 +330,7 @@ do_disarm() {
   pam_clear_backup
   pve_clear_backup
   fa_clear_backup
+  kn_clear_backup
   "$SYSTEMCTL" disable --now "$TIMER" >/dev/null 2>&1 || true
   if [ "$was_armed" = 1 ]; then
     log "disarmed"
@@ -271,6 +353,7 @@ do_restore() {
   pam_restore
   # iki adimli giris: sshd -t/reload'dan ONCE (drop-in'i asagidaki reload uygular)
   fa_restore
+  kn_restore
   # ssh: onceki drop-in icerigini geri yaz; yoksa sil
   if [ -e "$STATE/had-dropin" ]; then
     cp -p "$STATE/00-hardening.conf" "$DROPIN"
@@ -284,6 +367,7 @@ do_restore() {
   else
     log "UYARI: sshd -t basarisiz; sshd reload edilmedi"
   fi
+  kn_start_sshd
   # ufw: yedekteki dosyalari geri yaz, aktif/pasif durumunu eski haline getir
   if [ -e "$STATE/ufw-active" ] && command -v "$UFW" >/dev/null 2>&1; then
     for f in $UFW_FILES; do
@@ -304,6 +388,7 @@ do_restore() {
   pam_clear_backup
   pve_clear_backup
   fa_clear_backup
+  kn_clear_backup
   "$SYSTEMCTL" disable --now "$TIMER" >/dev/null 2>&1 || true
   echo "${HR_NOW:-$(date +%s)}" > "$RESTORED"
   log "geri alma tamamlandi"
@@ -346,7 +431,7 @@ compare() { # simdiki yedek (yedek yoksa dosya arm aninda yoktu)
 }
 
 do_changed() {
-  if [ ! -e "$ARMED" ] || [ ! -e "$STATE/ufw-active" ] || [ ! -d "$STATE/pam" ] || [ ! -e "$STATE/access2fa/present" ]; then
+  if [ ! -e "$ARMED" ] || [ ! -e "$STATE/ufw-active" ] || [ ! -d "$STATE/pam" ] || [ ! -e "$STATE/access2fa/present" ] || [ ! -e "$STATE/knock/present" ]; then
     echo "changed=unknown"
     return 0
   fi
@@ -367,6 +452,7 @@ do_changed() {
   compare "$FA_PAM" "$STATE/access2fa/pam-sshd"
   compare "$FA_DROPIN" "$STATE/access2fa/dropin"
   compare "$FA_STATE" "$STATE/access2fa/state"
+  for f in $KN_FILES; do compare "$(kn_path "$f")" "$STATE/knock/$f"; done
   echo "changed=$diff_found"
 }
 

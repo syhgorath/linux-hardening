@@ -44,6 +44,15 @@ echo "systemctl $*" >> "$HR_LOG"
 [ "$1" = is-active ] && echo "${HR_TIMER_OUT-active}"
 exit 0
 F
+cat > "$BIN/nft" <<'F'
+#!/bin/sh
+echo "nft $*" >> "$HR_LOG"
+case "$1" in
+  list) [ -e "$HR_ROOT/kapi" ] ;;
+  delete) rm "$HR_ROOT/kapi" ;;
+  -f) [ -e "$2" ] && : > "$HR_ROOT/kapi" ;;
+esac
+F
 chmod +x "$BIN"/*
 
 setup() {   # temiz kok + varsayilan "once" durumu
@@ -52,7 +61,7 @@ setup() {   # temiz kok + varsayilan "once" durumu
   printf 'ORIGINAL-UFWCONF\n' > "$R/etc/ufw/ufw.conf"
   printf 'ORIGINAL-RULES4\n' > "$R/etc/ufw/user.rules"
   printf 'ORIGINAL-RULES6\n' > "$R/etc/ufw/user6.rules"
-  export HR_ROOT="$R" HR_UFW="$BIN/ufw" HR_SSHD="$BIN/sshd" HR_SYSTEMCTL="$BIN/systemctl"
+  export HR_ROOT="$R" HR_NFT="$BIN/nft" HR_UFW="$BIN/ufw" HR_SSHD="$BIN/sshd" HR_SYSTEMCTL="$BIN/systemctl"
   export HR_SSH_SERVICE=ssh HR_LOG="$TMP/calls.log" HR_UFW_ACTIVE="$TMP/ufw.active" HR_SSHD_FAIL="$TMP/sshd.fail"
   : > "$HR_LOG"; rm -f "$HR_UFW_ACTIVE" "$HR_SSHD_FAIL"
   export HR_BOOT_ID="$TMP/boot_id"; echo acilis-A > "$HR_BOOT_ID"
@@ -384,6 +393,9 @@ differs "cluster.fw degisti" "/etc/pve/firewall/cluster.fw" 'echo x >> "$R/etc/p
 differs "pam.d/sshd degisti" "/etc/pam.d/sshd" 'echo x >> "$FAP"'
 differs "2FA drop-in degisti" "/etc/ssh/sshd_config.d/00-access-2fa.conf" 'echo x >> "$FAD"'
 differs "2FA drop-in silindi" "/etc/ssh/sshd_config.d/00-access-2fa.conf" 'rm "$FAD"'
+differs "knock kapisi eklendi" "/etc/systemd/system/access2fa-gate.service" 'mkdir -p "$R/etc/systemd/system"; echo x > "$R/etc/systemd/system/access2fa-gate.service"'
+differs "knockd ayari eklendi" "/etc/linux-hardening/access2fa-knockd.conf" 'echo x > "$R/etc/linux-hardening/access2fa-knockd.conf"'
+differs "sshd birim eki eklendi" "/etc/systemd/system/ssh.socket.d/access2fa.conf" 'mkdir -p "$R/etc/systemd/system/ssh.socket.d"; echo x > "$R/etc/systemd/system/ssh.socket.d/access2fa.conf"'
 differs "durum dosyasi degisti" "/etc/linux-hardening/access2fa.state" 'echo x >> "$FAS"'
 }
 run_differs
@@ -436,4 +448,49 @@ expect_eq "onayli disarm (--confirmed) serbest" "0" "$rc"; file_eq "  2FA korund
 fa_setup; hr arm >/dev/null; fa_on; out=$(hr disarm --zorla); rc=$?; expect_eq "baska secenek onay SAYILMAZ" "4" "$rc"
 out=$(hr restore); rc=$?; expect_eq "bekleyen degisiklikte restore (rollback_now) serbest" "0" "$rc"
 absent "  2FA geri alindi" "$FAS"
+
+echo "-- 15) port knocking"
+KNF="etc/linux-hardening/access2fa-gate.nft etc/linux-hardening/access2fa-knockd.conf etc/systemd/system/access2fa-gate.service
+  etc/systemd/system/access2fa-knockd.service etc/systemd/system/ssh.service.d/access2fa.conf etc/systemd/system/ssh.socket.d/access2fa.conf"
+kn_on() { # surum adi: dosya iceriklerine yazilir
+  mkdir -p "$R/etc/systemd/system/ssh.service.d" "$R/etc/systemd/system/ssh.socket.d"
+  for f in $KNF; do printf '%s\n' "$1" > "$R/$f"; done
+  chmod 600 "$R/etc/linux-hardening/access2fa-knockd.conf"; : > "$R/kapi"; printf 'totp=yes\nknock=yes\n' > "$FAS"
+}
+kn_all() { for f in $KNF; do [ "$(cat "$R/$f" 2>/dev/null)" = "$1" ] || return 1; done; }
+kn_none() { for f in $KNF; do [ ! -e "$R/$f" ] || return 1; done; [ ! -e "$R/kapi" ]; }
+line() { grep -nF -- "$1" "$HR_LOG" | head -1 | cut -d: -f1; }
+fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; : > "$HR_LOG"; out=$(hr restore)
+if kn_none; then ok "ilk knock kurulumu geri alinir: dosyalar ve tablo yok"; else bad "knock kaldi: $out"; fi
+file_eq "  2FA KALIR" "$FAS" "totp=yes"
+if [ "$(line 'systemctl daemon-reload')" -lt "$(line 'systemctl disable --now access2fa-knockd.service access2fa-gate.service')" ]; then ok "  sshd birim ekleri kapi durmadan once kalkar"; else bad "  sira yanlis: $(cat "$HR_LOG")"; fi
+absent "  bos birim klasoru kalmaz" "$R/etc/systemd/system/ssh.service.d"
+fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; mkdir -p "$R/etc/systemd/system/ssh.service.d"; echo baska > "$R/etc/systemd/system/ssh.service.d/kullanici.conf"; hr restore >/dev/null
+file_eq "  kullanicinin kendi sshd eki durur" "$R/etc/systemd/system/ssh.service.d/kullanici.conf" "baska"
+fa_setup; kn_on ESKI; hr arm >/dev/null; : > "$HR_LOG"; echo x >> "$R/etc/ufw/user.rules"; hr restore >/dev/null
+if kn_all ESKI && [ -e "$R/kapi" ] && log_lacks "nft " && log_lacks "access2fa-gate"; then ok "siradan apply geri alinirken calisan knock'a dokunulmaz"; else bad "knock'a dokunuldu: $(cat "$HR_LOG")"; fi
+fa_setup; kn_on ESKI; hr arm >/dev/null; kn_on YENI; hr restore >/dev/null
+if kn_all ESKI && log_has "nft -f $R/etc/linux-hardening/access2fa-gate.nft" && log_has "systemctl restart access2fa-knockd.service"; then ok "knock ayari degisikligi eskiye doner"; else bad "eski knock donmedi: $(cat "$HR_LOG")"; fi
+perm=$(stat -c '%a' "$R/etc/linux-hardening/access2fa-knockd.conf" 2>/dev/null || stat -f '%Lp' "$R/etc/linux-hardening/access2fa-knockd.conf")
+expect_eq "  dizi iceren dosya 0600 kalir" "600" "$perm"
+fa_setup; kn_on ESKI; hr arm >/dev/null; for f in $KNF; do rm -f "${R:?}/${f:?}"; done; rm -f "$R/kapi"; rmdir "$R/etc/systemd/system/ssh.service.d" "$R/etc/systemd/system/ssh.socket.d"; printf 'totp=yes\nknock=no\n' > "$FAS"
+expect_eq "knock kapatma onay bekler" "pending=yes" "$(hr pending)"; hr restore >/dev/null
+if kn_all ESKI && [ -e "$R/kapi" ]; then ok "  geri alininca knock doner"; else bad "  knock donmedi"; fi
+fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; refused "knock kurulumu"
+hr disarm --confirmed >/dev/null; if kn_all YENI; then ok "onaylanan knock kalir"; else bad "onayli knock silindi"; fi
+absent "  dizi yedekte kalmaz" "$R/var/lib/hardening-rollback/knock"
+fa_setup; fa_on; hr arm >/dev/null; rm -rf "${R:?}/var/lib/hardening-rollback/knock"; kn_on YENI; hr restore >/dev/null
+if kn_all YENI; then ok "eski surumun yedegi (knock yok): knock dosyalarina dokunulmaz"; else bad "eski yedekle knock silindi"; fi
+cp "$BIN/systemctl" "$TMP/systemctl.orig"
+cat > "$BIN/systemctl" <<'F'
+#!/bin/sh
+echo "systemctl $*" >> "$HR_LOG"
+case "$*" in "is-enabled --quiet ssh.socket") exit 1 ;; "is-active --quiet ssh.service") exit 3 ;; esac
+exit 0
+F
+fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; : > "$HR_LOG"; hr restore >/dev/null
+if log_has "systemctl start ssh.service" && log_lacks "systemctl start ssh.socket"; then ok "kapi yuzunden baslamamis sshd baslatilir"; else bad "sshd baslatilmadi: $(cat "$HR_LOG")"; fi
+fa_setup; fa_on; hr arm >/dev/null; : > "$HR_LOG"; hr restore >/dev/null
+if log_lacks "systemctl start"; then ok "knock yokken duran sshd'ye karisilmaz (eski davranis)"; else bad "sshd'ye karisildi"; fi
+cp "$TMP/systemctl.orig" "$BIN/systemctl"
 finish
