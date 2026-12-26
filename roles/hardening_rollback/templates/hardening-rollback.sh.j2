@@ -218,6 +218,7 @@ kn_restore() {
     if "$NFT" list table inet access2fa >/dev/null 2>&1; then log "UYARI: knock kapisi tablosu silinemedi"; fi
     for f in $KN_FILES; do fa_restore_file "$(kn_path "$f")" "$STATE/knock/$f"; done
     "$SYSTEMCTL" daemon-reload || log "UYARI: systemd daemon-reload basarisiz"
+    "$SYSTEMCTL" reset-failed "$KN_KNOCKD" "$KN_GATE" >/dev/null 2>&1 || true   # knockd durdurulunca hata koduyla cikar
     log "knock kapisi onceden yoktu: kaldirildi"
   fi
   rmdir "$ROOT/etc/systemd/system/ssh.service.d" "$ROOT/etc/systemd/system/ssh.socket.d" 2>/dev/null || true

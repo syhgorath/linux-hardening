@@ -1,0 +1,10 @@
+# Port knocking'i kapatır, iki adımlı giriş kalır. docs/design/2fa-knock.md dilim 2.3
+- name: Turn port knocking off
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Turn port knocking off
+      ansible.builtin.include_role:
+        name: hardening_access2fa
+        tasks_from: knock_disable

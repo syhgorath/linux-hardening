@@ -24,11 +24,11 @@ show = next(t for t in tasks if t.get("name") == "Show the result line")
 play = [{"hosts": "localhost", "gather_facts": False, "tasks": [fact, show]}]
 
 
-def run(in_place, active, check_mode=False):
+def run(in_place, active, check_mode=False, more=None):
     with tempfile.TemporaryDirectory() as d:
         pb = Path(d) / "p.yml"
         pb.write_text(yaml.safe_dump(play, allow_unicode=True), encoding="utf-8")
-        extra = {"hardening_access2fa_in_place": in_place, "hardening_access2fa_active": active, "hardening_access2fa_rollback_timeout": 600}
+        extra = {"hardening_access2fa_in_place": in_place, "hardening_access2fa_active": active, "hardening_access2fa_rollback_timeout": 600, **(more or {})}
         r = subprocess.run(["ansible-playbook", "-i", str(ROOT / "test/inventory-local.yml"), str(pb), "-e", json.dumps(extra)] + (["--check"] if check_mode else []),
                            capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "ANSIBLE_CONFIG": str(ROOT / "test/ansible-test.cfg")})
     return r.returncode, r.stdout + r.stderr
@@ -43,11 +43,15 @@ def fields(out):
 
 
 rc, out = run(False, False)
-check("yeni acilis: satir KeyLab'in okuyacagi bicimde", {"totp": "yes", "pending": "yes", "remaining_seconds": "600"}, fields(out))
-check("yeni acilis: pending=yes + kalan sure", (0, True), (rc, "access2fa_apply totp=yes pending=yes remaining_seconds=600" in out))
+check("yeni acilis: satir KeyLab'in okuyacagi bicimde", {"totp": "yes", "knock": "no", "pending": "yes", "remaining_seconds": "600"}, fields(out))
+check("yeni acilis: pending=yes + kalan sure", (0, True), (rc, "access2fa_apply totp=yes knock=no pending=yes remaining_seconds=600" in out))
 rc, out = run(True, True)
-check("zaten yerinde: satir okunur", {"totp": "yes", "pending": "no"}, fields(out))
-check("zaten yerinde: pending=no, sure yok", (0, True, False), (rc, "access2fa_apply totp=yes pending=no" in out, "remaining_seconds" in out))
+check("zaten yerinde: satir okunur", {"totp": "yes", "knock": "no", "pending": "no"}, fields(out))
+check("zaten yerinde: pending=no, sure yok", (0, True, False), (rc, "access2fa_apply totp=yes knock=no pending=no" in out, "remaining_seconds" in out))
 rc, out = run(False, False, check_mode=True)
-check("--check: degisiklik yok, totp=no pending=no", (0, True), (rc, "access2fa_apply totp=no pending=no" in out))
+check("--check: degisiklik yok, totp=no pending=no", (0, True), (rc, "access2fa_apply totp=no knock=no pending=no" in out))
+for wanted, active, in_place, chk, knock, pending in ((True, False, False, False, "yes", "yes"), (True, False, False, True, "no", "no"), (True, True, True, False, "yes", "no"), (False, True, True, False, "yes", "no")):
+    rc, out = run(in_place, True, chk, {"hardening_access2fa_knock": wanted, "hardening_access2fa_knock_active": active})
+    f = fields(out)
+    check(f"knock istenen={wanted} acik={active} yerinde={in_place} check={chk}", (knock, pending), (f["knock"], f["pending"]))
 sys.exit(1 if lib.fails else 0)

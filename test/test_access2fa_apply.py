@@ -84,7 +84,7 @@ def verify(user=ME):
 
 proc(chain(OLD))
 rc, out = run("--mark", "--path", str(MARK))
-check("isaret yazilir (yalniz sahibi okur)", rc == 0 and json.loads(MARK.read_text()) == {"boot_id": "BOOT-1", "ticks": 100 * HZ} and oct(MARK.stat().st_mode & 0o777) == "0o600", out)
+check("isaret yazilir (yalniz sahibi okur)", rc == 0 and {**json.loads(MARK.read_text()), "mono_us": 0} == {"boot_id": "BOOT-1", "ticks": 100 * HZ, "mono_us": 0} and oct(MARK.stat().st_mode & 0o777) == "0o600", out)
 proc(chain(NEW))
 journal(500)
 r = verify()
@@ -185,7 +185,7 @@ check("apply --check: hicbir seyi degistirmez", rc == 0 and untouched() and "arm
 server()
 enabled()
 rc, out, calls = play("apply")
-check("apply: zaten yerindeyse sayac kurmaz, pending=no", rc == 0 and "access2fa_apply totp=yes pending=no" in out and "arm" not in calls, out[-900:])
+check("apply: zaten yerindeyse sayac kurmaz, pending=no", rc == 0 and "access2fa_apply totp=yes knock=no pending=no" in out and "arm" not in calls, out[-900:])
 check("apply: kurtarma komutu yine de sunucuya konur", REC.exists() and oct(REC.stat().st_mode & 0o777) == "0o755")
 
 server()
@@ -194,7 +194,7 @@ check("confirm: 2FA acik degilse DURUR", rc != 0 and "açık değil" in out and 
 server()
 enabled()
 rc, out, calls = play("confirm")
-check("confirm: bekleyen yoksa pending=no, disarm yok", rc == 0 and "access2fa_confirm totp=yes pending=no" in out and "disarm" not in calls, out[-700:])
+check("confirm: bekleyen yoksa pending=no, disarm yok", rc == 0 and "access2fa_confirm totp=yes knock=no pending=no" in out and "disarm" not in calls, out[-700:])
 server(pending="yes")
 enabled()
 MARK.unlink(missing_ok=True)

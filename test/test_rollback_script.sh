@@ -464,6 +464,7 @@ fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; : > "$HR_LOG"; out=$(hr restore)
 if kn_none; then ok "ilk knock kurulumu geri alinir: dosyalar ve tablo yok"; else bad "knock kaldi: $out"; fi
 file_eq "  2FA KALIR" "$FAS" "totp=yes"
 if [ "$(line 'systemctl daemon-reload')" -lt "$(line 'systemctl disable --now access2fa-knockd.service access2fa-gate.service')" ]; then ok "  sshd birim ekleri kapi durmadan once kalkar"; else bad "  sira yanlis: $(cat "$HR_LOG")"; fi
+if log_has 'systemctl reset-failed access2fa-knockd.service access2fa-gate.service'; then ok "  durdurulan knockd failed izi birakmaz"; else bad "  reset-failed yok: $(cat "$HR_LOG")"; fi
 absent "  bos birim klasoru kalmaz" "$R/etc/systemd/system/ssh.service.d"
 fa_setup; fa_on; hr arm >/dev/null; kn_on YENI; mkdir -p "$R/etc/systemd/system/ssh.service.d"; echo baska > "$R/etc/systemd/system/ssh.service.d/kullanici.conf"; hr restore >/dev/null
 file_eq "  kullanicinin kendi sshd eki durur" "$R/etc/systemd/system/ssh.service.d/kullanici.conf" "baska"

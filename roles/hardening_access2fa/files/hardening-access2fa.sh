@@ -82,6 +82,7 @@ knock_off() {
   fi
   rm -f "${UNITS:?}/${GATE:?}" "${UNITS:?}/${KNOCKD:?}" "${GATE_RULES:?}" "${KNOCKD_CONF:?}"
   "$SYSTEMCTL" daemon-reload || true
+  "$SYSTEMCTL" reset-failed "$KNOCKD" "$GATE" >/dev/null 2>&1 || true   # knockd durdurulunca hata koduyla cikar: "failed" izi kalmasin
   ufw_cleanup
   say "port knocking kapatildi: SSH portu vurus istemiyor"
   changed=1

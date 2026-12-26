@@ -1,0 +1,19 @@
+# Ansible tarafından yönetilir (hardening_access2fa). Kapatmak için: sudo hardening-access2fa off knock
+# İlk iki satır tabloyu tek işlemde yeniler. Yalnız bağlantı AÇAN paket (SYN) süzülür: açık bağlantılar hiçbir durumda kesilmez.
+table inet access2fa
+delete table inet access2fa
+table inet access2fa {
+  set knocked {
+    type ipv4_addr
+    flags timeout
+  }
+  chain input {
+    type filter hook input priority -10; policy accept;
+    tcp dport { {{ hardening_access2fa_ssh_ports | join(', ') }} } tcp flags & (fin | syn | rst | ack) == syn jump gate
+  }
+  chain gate {
+    iif "lo" accept
+    ip saddr @knocked accept
+    counter drop
+  }
+}

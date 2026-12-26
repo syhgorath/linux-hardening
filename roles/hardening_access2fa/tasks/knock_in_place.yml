@@ -1,0 +1,51 @@
+---
+# Kapı istenen hâliyle zaten kurulu mu. Değilse hardening_access2fa_in_place false olur (sayaç kurulur ve yeniden onay istenir).
+- name: List the files of the knock gate
+  ansible.builtin.set_fact:
+    hardening_access2fa_knock_files:
+      - { src: access2fa-gate.nft.j2, dest: "{{ hardening_access2fa_state_path | dirname }}/access2fa-gate.nft", unit_drop_in: false }
+      - { src: access2fa-gate.service.j2, dest: "{{ hardening_access2fa_unit_dir }}/access2fa-gate.service", unit_drop_in: false }
+      - { src: access2fa-knockd.service.j2, dest: "{{ hardening_access2fa_unit_dir }}/access2fa-knockd.service", unit_drop_in: false }
+      - { src: access2fa-ssh-unit.conf.j2, dest: "{{ hardening_access2fa_unit_dir }}/ssh.service.d/access2fa.conf", unit_drop_in: true }
+      - { src: access2fa-ssh-unit.conf.j2, dest: "{{ hardening_access2fa_unit_dir }}/ssh.socket.d/access2fa.conf", unit_drop_in: true }
+    hardening_access2fa_knock_conf_args: >-
+      --etc '{{ hardening_access2fa_state_path | dirname }}' --interface '{{ hardening_access2fa_knock_interface }}' --open-seconds {{ hardening_access2fa_knock_open_seconds | int }}
+
+- name: Look at the files of the knock gate
+  ansible.builtin.stat:
+    path: "{{ item.dest }}"
+    checksum_algorithm: sha1
+  loop: "{{ hardening_access2fa_knock_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: hardening_access2fa_knock_stats
+  check_mode: false
+
+- name: Compare the listener configuration with the sequence on the server
+  ansible.builtin.script:
+    cmd: "access2fa_knock.py conf --compare {{ hardening_access2fa_knock_conf_args }}"
+    executable: python3
+  register: hardening_access2fa_knock_same
+  changed_when: false
+  check_mode: false
+
+- name: Check that the gate and the listener are running
+  ansible.builtin.script:
+    cmd: "access2fa_knock.py live --settle 1 --ports '{{ hardening_access2fa_ssh_ports | join(',') }}'"
+    executable: python3
+  register: hardening_access2fa_knock_running
+  changed_when: false
+  check_mode: false
+
+- name: Remember whether everything is already in place (with port knocking)
+  vars:
+    files_same: >-
+      {%- set ns = namespace(ok=true) -%}
+      {%- for r in hardening_access2fa_knock_stats.results -%}
+      {%- if not r.stat.exists or r.stat.checksum != (lookup('ansible.builtin.template', r.item.src) | hash('sha1')) -%}{%- set ns.ok = false -%}{%- endif -%}
+      {%- endfor -%}
+      {{ ns.ok }}
+  ansible.builtin.set_fact:
+    hardening_access2fa_in_place: >-
+      {{ hardening_access2fa_in_place | bool and hardening_access2fa_knock_active | bool and files_same | bool
+         and hardening_access2fa_knock_same.stdout | trim == 'same' and (hardening_access2fa_knock_running.stdout | from_json).ok }}

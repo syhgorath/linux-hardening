@@ -129,12 +129,17 @@ check("prepare yalniz paket kurar (baska degistiren gorev yok)", modules == ["an
 
 print("-- status")
 state, rollback = TMP / "access2fa.state", TMP / "rollback"
+fake("systemctl", 'echo inactive; exit 3')
 v = {"hardening_access2fa_state_path": str(state), "hardening_access2fa_rollback_dir": str(rollback)}
 rc, out = play("status", v)
-check("durum dosyasi yok: totp=no pending=no", rc == 0 and "access2fa_status totp=no pending=no" in out, out[-600:])
+check("durum dosyasi yok: totp=no pending=no", rc == 0 and "access2fa_status totp=no knock=no gate=inactive knockd=inactive pending=no" in out, out[-600:])
 state.write_text("totp=yes\n")
 rc, out = play("status", v)
-check("totp=yes okunur", "access2fa_status totp=yes pending=no" in out, out[-600:])
+check("totp=yes okunur", "access2fa_status totp=yes knock=no gate=inactive knockd=inactive pending=no" in out, out[-600:])
+state.write_text("totp=yes\nknock=yes\n")
+fake("systemctl", 'case "$2" in *gate*) echo active ;; *) echo "bozuk cikti"; exit 1 ;; esac')
+rc, out = play("status", v)
+check("knock=yes ve birim durumlari okunur; anlasilmayan durum unknown", "totp=yes knock=yes gate=active knockd=unknown pending=no" in out, out[-600:])
 rollback.mkdir(mode=0o700)
 rc, out = play("status", v)
 check("geri alma klasoru varken pending=unknown (root olmadan 'no' denmez)", "pending=unknown" in out, out[-600:])

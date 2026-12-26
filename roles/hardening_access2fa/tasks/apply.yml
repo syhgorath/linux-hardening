@@ -1,5 +1,5 @@
 ---
-# İki adımlı girişi AÇAR ama ONAYLAMAZ: geri alma sayacı çalışır bırakılır; yeni bir girişle `confirm` onaylar (docs/design/2fa-knock.md §2, §4).
+# İki adımlı girişi (ve istenmişse port knocking'i) AÇAR ama ONAYLAMAZ: geri alma sayacı çalışır bırakılır; yeni bir girişle `confirm` onaylar (docs/design/2fa-knock.md §2, §4).
 - name: Check the platform
   ansible.builtin.include_tasks: platform.yml
 
@@ -14,6 +14,16 @@
       hardening_access2fa_totp=true ve 120-3600 arası hardening_access2fa_rollback_timeout gerekir. Hiçbir şey değiştirilmedi.
       (totp=false açık bir korumayı KALDIRMAZ; kapatmak için kapatma eylemi.)
     quiet: true
+
+- name: Refuse a port knocking window that makes no sense
+  ansible.builtin.assert:
+    that:
+      - hardening_access2fa_knock_open_seconds | string is match('^[0-9]+$')
+      - hardening_access2fa_knock_open_seconds | int >= 10
+      - hardening_access2fa_knock_open_seconds | int <= 300
+    fail_msg: "hardening_access2fa_knock_open_seconds 10-300 arası olmalı. Hiçbir şey değiştirilmedi."
+    quiet: true
+  when: hardening_access2fa_knock | bool
 
 - name: Read the two-step login state
   ansible.builtin.include_role:
@@ -52,6 +62,10 @@
          and files[0] is not search('(?m)^@include\s+common-auth')
          and files[1] == lookup('ansible.builtin.template', 'access2fa.conf.j2') }}
 
+- name: Remember whether the knock gate is already in place
+  ansible.builtin.include_tasks: knock_in_place.yml
+  when: hardening_access2fa_knock | bool
+
 # Kurtarma komutu erişim DEĞİŞMEDEN ÖNCE sunucuda olmalı.
 - name: Install the console recovery command
   ansible.builtin.copy:
@@ -61,6 +75,8 @@
 
 - name: Turn two-step login on with the safety net armed
   when: not hardening_access2fa_in_place | bool and not ansible_check_mode
+  vars:
+    knock_on: "{{ hardening_access2fa_knock | bool or hardening_access2fa_knock_active | bool }}"   # knock=false açık kapıyı kaldırmaz
   block:
     - name: Arm the rollback safety net
       ansible.builtin.include_role:
@@ -77,7 +93,7 @@
     - name: Record that two-step login is on
       ansible.builtin.copy:
         dest: "{{ hardening_access2fa_state_path }}"
-        content: "totp=yes\n"
+        content: "totp=yes\n{{ 'knock=yes\n' if knock_on | bool else '' }}"
         mode: "0644"
 
     - name: Ask for key and code over SSH
@@ -116,6 +132,10 @@
         name: "{{ hardening_ssh_service | default('ssh') }}"
         state: reloaded
 
+    - name: Set up the knock gate
+      ansible.builtin.include_tasks: knock_apply.yml
+      when: hardening_access2fa_knock | bool
+
     - name: Mark the moment the settings took effect
       ansible.builtin.script:
         cmd: "access2fa_confirm.py --mark --path '{{ hardening_access2fa_mark_path }}'"
@@ -129,7 +149,7 @@
 
     - name: Stop after restoring
       ansible.builtin.fail:
-        msg: "İki adımlı giriş açılamadı ({{ ansible_failed_task.name }}); önceki duruma dönüldü."
+        msg: "Değişiklik tamamlanamadı ({{ ansible_failed_task.name }}); önceki duruma dönüldü."
 
 - name: Work out whether this run changed anything
   ansible.builtin.set_fact:
@@ -139,5 +159,6 @@
   ansible.builtin.debug:
     msg: >-
       {{ 'SSHPOCKET_RESULT linux-hardening.access2fa_apply totp=' ~ ('yes' if hardening_access2fa_changed | bool or hardening_access2fa_active | bool else 'no')
+         ~ ' knock=' ~ ('yes' if hardening_access2fa_knock_active | default(false) | bool or (hardening_access2fa_knock | default(false) | bool and hardening_access2fa_changed | bool) else 'no')
          ~ ' pending=' ~ ('yes' if hardening_access2fa_changed | bool else 'no')
          ~ (' remaining_seconds=' ~ hardening_access2fa_rollback_timeout if hardening_access2fa_changed | bool else '') }}

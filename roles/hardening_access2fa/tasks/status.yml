@@ -19,9 +19,19 @@
     get_checksum: false
   register: hardening_access2fa_status_dir
 
+# Kapının kuralları root olmadan okunamaz: gate/knockd systemd birimlerinin durumudur (elle silinen tablo burada görünmez).
+- name: Ask systemd about the knock gate and its listener
+  ansible.builtin.command: "systemctl is-active access2fa-{{ item }}.service"   # noqa: command-instead-of-module
+  loop: [gate, knockd]
+  register: hardening_access2fa_status_units
+  changed_when: false
+  failed_when: false
+
 - name: Show the result line
   vars:
-    totp: "{{ 'yes' if 'content' in hardening_access2fa_status_file and 'totp=yes' in (hardening_access2fa_status_file.content | b64decode).splitlines() else 'no' }}"
+    lines: "{{ (hardening_access2fa_status_file.content | b64decode).splitlines() if 'content' in hardening_access2fa_status_file else [] }}"
+    units: "{{ hardening_access2fa_status_units.results | map(attribute='stdout', default='') | map('regex_search', '^(active|inactive|failed|activating)$') | map('default', 'unknown', true) | list }}"
+    totp: "{{ 'yes' if 'totp=yes' in lines else 'no' }}"
     pending: "{{ 'unknown' if hardening_access2fa_status_dir.stat.exists else 'no' }}"
   ansible.builtin.debug:
-    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_status totp={{ totp }} pending={{ pending }}\n"
+    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_status totp={{ totp }} knock={{ 'yes' if 'knock=yes' in lines else 'no' }} gate={{ units[0] }} knockd={{ units[1] }} pending={{ pending }}\n"

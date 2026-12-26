@@ -21,7 +21,7 @@
 
     - name: Check that this login is new and used the code
       ansible.builtin.script:
-        cmd: "access2fa_confirm.py --verify --path '{{ hardening_access2fa_mark_path }}' --user '{{ hardening_access2fa_user.stdout }}'"
+        cmd: "access2fa_confirm.py --verify --path '{{ hardening_access2fa_mark_path }}' --user '{{ hardening_access2fa_user.stdout }}'{{ ' --knock' if hardening_access2fa_knock_active | bool else '' }}"
         executable: python3
       register: hardening_access2fa_proof
       changed_when: false
@@ -34,6 +34,23 @@
         fail_msg: "Onaylanmadı: {{ proof.reason }}. Geri alma sayacı çalışıyor; bir şey yapılmazsa önceki hâl döner."
         quiet: true
 
+    - name: Check that the knock gate and the listener are running
+      ansible.builtin.script:
+        cmd: access2fa_knock.py live
+        executable: python3
+      register: hardening_access2fa_knock_live
+      changed_when: false
+      when: hardening_access2fa_knock_active | bool
+
+    - name: Refuse while port knocking does not work
+      vars:
+        live: "{{ hardening_access2fa_knock_live.stdout | from_json }}"
+      ansible.builtin.assert:
+        that: live.ok | bool
+        fail_msg: "Onaylanmadı: {{ live.reason }}. Geri alma sayacı çalışıyor; bir şey yapılmazsa önceki hâl döner."
+        quiet: true
+      when: hardening_access2fa_knock_active | bool
+
     - name: Stop the rollback timer (confirmed)
       ansible.builtin.command: "{{ hardening_rollback_bin | default('/usr/local/sbin/hardening-rollback') }} disarm --confirmed"
       changed_when: true
@@ -45,4 +62,4 @@
 
 - name: Show the result line
   ansible.builtin.debug:
-    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm totp=yes pending=no\n"
+    msg: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm totp=yes knock={{ 'yes' if hardening_access2fa_knock_active | bool else 'no' }} pending=no\n"

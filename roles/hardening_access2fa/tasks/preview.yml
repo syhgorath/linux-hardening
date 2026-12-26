@@ -11,20 +11,24 @@
   ansible.builtin.script:
     cmd: >-
       access2fa_check.py --mode full --user '{{ hardening_access2fa_user.stdout }}' --root '{{ hardening_access2fa_root }}'
-      --packages '{{ hardening_access2fa_packages | join(",") }}'
+      --packages '{{ (hardening_access2fa_packages + (hardening_access2fa_knock_packages if hardening_access2fa_knock | bool else [])) | join(",") }}'
     executable: python3
   register: hardening_access2fa_check_raw
   changed_when: false
   check_mode: false
+
+- name: Check what stands in the way of port knocking
+  ansible.builtin.include_tasks: knock_preview.yml
+  when: hardening_access2fa_knock | bool
 
 - name: Collect problems and warnings
   vars:
     report: "{{ hardening_access2fa_check_raw.stdout | from_json }}"
   ansible.builtin.set_fact:
     hardening_access2fa_problems: >-
-      {{ report.problems + ([] if hardening_rollback_enabled | default(true) | bool
+      {{ report.problems + (hardening_access2fa_knock_problems if hardening_access2fa_knock | bool else []) + ([] if hardening_rollback_enabled | default(true) | bool
          else ['hardening_rollback_enabled=false: geri alma güvenlik ağı olmadan iki adımlı giriş kurulmaz.']) }}
-    hardening_access2fa_warnings: "{{ report.warnings }}"
+    hardening_access2fa_warnings: "{{ report.warnings + (hardening_access2fa_knock_warnings if hardening_access2fa_knock | bool else []) }}"
 
 - name: Show warnings
   ansible.builtin.debug:
@@ -38,6 +42,15 @@
       - "/etc/pam.d/sshd: parola sorgusu yerine TOTP kodu (yalnız SSH; sudo ve konsol değişmez)."
       - "Değişiklikten önce geri alma sayacı kurulur; yeni bir girişle onaylanmazsa eski hâline döner."
   when: hardening_access2fa_problems | length == 0
+
+- name: Show what would change for port knocking
+  ansible.builtin.debug:
+    msg:
+      - "SSH portuna ({{ hardening_access2fa_ssh_ports | join(', ') }}) yeni bağlantı yalnız doğru vuruştan sonraki {{ hardening_access2fa_knock_open_seconds }} sn içinde kabul edilir. Açık bağlantılar etkilenmez."
+      - "Vuruşlar {{ hardening_access2fa_knock_interface }} arayüzünde dinlenir. IPv6'dan SSH girişi tümüyle kapanır."
+      - "ufw etkinse SSH portu ufw'de herkese açılır: kısıtlayan artık vuruş kapısıdır."
+      - "Vuruşları dinleyen servis durursa SSH kapalı kalır; tek yol sağlayıcı konsoludur: sudo hardening-access2fa off knock"
+  when: hardening_access2fa_knock | bool and hardening_access2fa_problems | length == 0
 
 - name: Show the result line
   ansible.builtin.debug:

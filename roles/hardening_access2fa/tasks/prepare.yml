@@ -1,11 +1,11 @@
 ---
-# Yalnız paket kurar; PAM, sshd ve güvenlik duvarına dokunmaz (erişim değişmez).
+# Yalnız paket kurar (port knocking isteniyorsa knockd ve nftables da); PAM, sshd ve güvenlik duvarına dokunmaz (erişim değişmez).
 - name: Check the platform
   ansible.builtin.include_tasks: platform.yml
 
 - name: Install the two-step login packages
   ansible.builtin.apt:
-    name: "{{ hardening_access2fa_packages }}"
+    name: "{{ hardening_access2fa_packages + (hardening_access2fa_knock_packages if hardening_access2fa_knock | bool else []) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600

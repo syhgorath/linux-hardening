@@ -1,0 +1,37 @@
+---
+# SALT OKUNUR: port knocking kurulabilir mi (§3 aşama 2). Sonuç: hardening_access2fa_knock_problems, _knock_warnings, _ssh_ports, _knock_interface.
+- name: Read the two-step login state
+  ansible.builtin.include_role:
+    name: hardening_preflight
+    tasks_from: access2fa_state
+
+- name: Client and server address of this login (without become)
+  ansible.builtin.command: printenv SSH_CONNECTION
+  become: false
+  register: hardening_access2fa_connection
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check the sequence, the interface and the firewall service
+  ansible.builtin.script:
+    cmd: >-
+      access2fa_knock.py check --etc '{{ hardening_access2fa_state_path | dirname }}' --nftables-conf '{{ hardening_access2fa_nftables_conf }}'
+      --connection '{{ hardening_access2fa_connection.stdout | default('') }}' --interface '{{ hardening_access2fa_interface }}'
+    executable: python3
+  register: hardening_access2fa_knock_raw
+  changed_when: false
+  check_mode: false
+
+- name: Collect port knocking problems
+  vars:
+    report: "{{ hardening_access2fa_knock_raw.stdout | from_json }}"
+  ansible.builtin.set_fact:
+    hardening_access2fa_ssh_ports: "{{ report.ports }}"
+    hardening_access2fa_knock_interface: "{{ report.interface }}"
+    hardening_access2fa_knock_warnings: >-
+      {{ report.warnings + ["Vuruşların sunucuya ulaştığı (sağlayıcının güvenlik duvarı, modem) buradan denetlenemez; onay adımı gösterir. Konsol erişiminizi şimdi deneyin."] }}
+    hardening_access2fa_knock_problems: >-
+      {{ report.problems
+         + ([] if hardening_access2fa_active | bool and not hardening_access2fa_pending | bool
+            else ['Port knocking için iki adımlı girişin kurulmuş ve ONAYLANMIŞ olması gerekir: önce yalnız onu kurup onaylayın.']) }}

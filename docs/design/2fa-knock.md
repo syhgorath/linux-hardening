@@ -2,7 +2,7 @@
 
 > **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4 (kayıt ve `off` betikleri; testlerde sahte araçlarla, ayrıca Ubuntu 26.04 konteynerinde gerçek `google-authenticator`, `sshd` ve geri alma betiğiyle denendi) yazıldı; 1.5 (`apply`, `confirm`, `disable`; aynı konteynerde gerçek Ansible ile: onay, eski bağlantıdan ret, süre dolunca kendiliğinden geri dönüş) yazıldı; 1.6 (manifest: eylemler, değişkenler, kart, akış) yazıldı, KeyLab uygulamasında denenmedi,
 > menüde 2FA eylemi henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
-> **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock): 2.0 LAB denemesi (§10) ve 2.1 (geri alma, konsoldan kurtarma, sıradan apply uyumu) yazıldı; **knock kuran eylem henüz yok**.
+> **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock): 2.0-2.3 yazıldı ve yerel VM'lerde denendi (§10); kapıyı `access2fa_apply` kurar (`hardening_access2fa_knock=true`), ama **menüde knock ayarı ve eylemi henüz yok** (dilim 2.4).
 
 ## 1. Kararlar, varsayımlar, açık konular
 **Kullanıcı kararları** (koordinatör aracılığıyla):
@@ -78,9 +78,11 @@ kaldırmaz; kapatma yalnız `access2fa_disable` / `access2fa_knock_disable` eyle
   dağıtımda denendi. Parola betikte yalnız bellekte durur. `sudo` `NOPASSWD` ise bu adım tek bilgi kanıtıdır.
 
 ### 4.3 Knock kapısı (aşama 2): ufw'den bağımsız
-- Pakete ait ayrı tablo `inet access2fa` ve onu yükleyen systemd birimi. SSH portuna **yeni** bağlantı yalnız `lo`'dan ve süreli
+- Pakete ait ayrı tablo `inet access2fa` ve onu yükleyen systemd birimi. Yalnız bağlantı **açan** paket (SYN) süzülür; `ct state` kullanılmaz:
+  bağlantı izleme kapı yüklenirken yeni başlarsa açık bir oturumun paketi "yeni" sayılıp düşebilirdi. SSH portuna yeni bağlantı yalnız `lo`'dan ve süreli
   `knocked` kümesindeki adreslerden kabul edilir; gerisi düşer. Kalıcı izin listesi **yoktur**. Kurulu bağlantılar etkilenmez.
-- knockd yalnız kümeye süreli eleman ekler (`nft add element … timeout 30s`); silme komutu gerekmez.
+- knockd yalnız kümeye süreli eleman ekler (ekle-sil-ekle, tek işlem): yalnız `add` kümede olan adresin **eski** süresini bırakır, ikinci vuruştan
+  hemen sonra kapı kapanabilirdi (iki dağıtımda ölçüldü). Süre `hardening_access2fa_knock_open_seconds`.
 - **knockd bozulursa** küme boş kalır: SSH kapalıdır, hiçbir ağa açılmaz (V1). `Restart=always`, `After=network-online.target`.
 - **Kapı birimi yüklenemezse** sshd başlamaz (V7): `ssh.socket`/`ssh.service` drop-in'i `Requires=` + `After=`. Açılış sırasında döngü
   riski vardır (soket birimleri erken başlar); LAB ve gerçek VM'de doğrulanmadan yayımlanmaz.
@@ -129,7 +131,8 @@ knockd → ufw. ufw kurulu olmayan sunucuda da çalışmalı.
 
 ### 4.7 Sır hijyeni
 - TOTP dosyasını paket okumaz (`stat`: `get_checksum`, `get_mime`, `get_attributes` kapalı).
-- Dizi Ansible'a hiç girmez: 2. adım stdin'den dosyaya yazar, `knockd.conf` **sunucuda** üretilir; ilgili görevler `no_log`, `diff: false`.
+- Dizi Ansible'a hiç girmez: 2. adım stdin'den dosyaya yazar, `knockd.conf` **sunucuda** üretilir. Üreten betik yalnız `changed`/`same` ve hatada
+  hatanın **türünü** yazar; bu yüzden `no_log` kullanılmaz (hatanın nedenini de gizlerdi), yerine kanarya testi vardır.
 - Kayıt betiğinin çıktısı hiçbir dosyaya yazılmaz.
 - Test: kanarya sır (aşama 2'de ayrıca dizi) ile bütün adımlar `--diff -vvv` koşulur, çıktı ve günlüklerde kanarya aranır.
 
@@ -181,7 +184,7 @@ kilitlidir. Kurulumdan önce: `passwd -S` ile parola var mı (önizleme), kayıt
 | `hardening_access2fa_rollback_timeout` | 1 | int / 600 (120-3600) |
 | `hardening_access2fa_knock` | 2 | bool / `false`, `warn_if` (onaylı 2FA olmadan reddedilir) |
 | `hardening_access2fa_interface` | 2 | string / boş (otomatik) |
-| `hardening_access2fa_knock_open_seconds` | 2 | int / 30 |
+| `hardening_access2fa_knock_open_seconds` | 2 | int / 30 (10-300) |
 
 | Eylem (`platforms: [generic]`) | Aşama | effects | confirm | requires | Yeni alan |
 |---|---|---|---|---|---|
@@ -196,7 +199,7 @@ kilitlidir. Kurulumdan önce: `passwd -S` ile parola var mı (önizleme), kayıt
 | `access2fa_knock_disable` | 2 | changes-config | type-server-name | - | - |
 
 `access2fa_enroll` `requires_sudo` taşımaz (§7.0). `rollback_status` / `rollback_now` mevcut eylemlerdir. Durum anahtarları: aşama 1 `totp` (`yes`/`no`, KeyLab ayar karşılaştırması),
-`pending`; aşama 2 ek `knock`, `gate`, `knockd`. Kart: aşama 1'de tek ayar (`totp`), aşama 2'de `knock` ayarı eklenir;
+`pending`; aşama 2 ek `knock` (`yes`/`no`), `gate` ve `knockd` (systemd birim durumu; root olmadan kuralların kendisi okunamaz, elle silinen tablo burada görünmez). Kart: aşama 1'de tek ayar (`totp`), aşama 2'de `knock` ayarı eklenir;
 `apply_via: ["access2fa_apply"]`, durum `access2fa_status`. `hardening_rollback_enabled=false` iken uygulama reddedilir.
 `hardening_ssh_kbdinteractive` anlamı değişmez.
 
@@ -271,7 +274,7 @@ misafir mod dizisi **gerekmez**. Mevcut ortak oturum (`TWOFA=yes`, #365) kullan�
 | 2.0 | LAB denemesi (nft kapısı, knockd, birim sırası) ✅ (§10) | Vuruş bekleme süresi 0,5 sn | Kod yok |
 | 2.1 | Geri alma ve kurtarma betiği knock genişletmesi; B4, B5 ✅ (gerçek sunucuda denenmedi) | - | Kilit |
 | 2.2 | `access2fa_knock` betiği ✅ (iki yerel VM'de, §10; menü eylemi 2.4'te, o zamana dek pakete girmez) | K4 ✅ | Sır |
-| 2.3 | Kapı tablosu, knockd, birimler, `knock_disable` | - | Kilit |
+| 2.3 | Kapı tablosu, knockd, birimler, `knock_disable` ✅ (iki yerel VM'de, §10.2; değişken ve eylem menüye 2.4'te girer) | - | Kilit |
 | 2.4 | Manifest: knock ayarı + akış adımı; **aşama 2 sürümü** | K5 | |
 
 Eylemler manifeste her aşamanın son diliminde girer; aşama sürümü ilgili KeyLab yayınından önce çıkmaz. Kilit riskli dilimler otomatik
@@ -332,3 +335,26 @@ sunucu günlüğünde (`journalctl`, `/var/log`) ve geçici klasörlerde arandı
 **Karar:** knock açıkken yeni dizi yazılabilir, ama çalışan kapı uygulama adımına kadar **önceki** diziyi bekler; betik bunu söyler.
 
 **Denenmedi:** uygulama penceresinden misafir modla uçtan uca (boru ve kasa birim testiyle sınandı), bütün akışın `--diff -vvv` kanaryası (dilim 2.4), amd64.
+
+### 10.2 Kapıyı kurma, onay ve kapatma (dilim 2.3)
+Deponun gerçek playbook'ları, Mac'ten sanal ağ üzerinden, **TOTP gerçekten açıkken**; vuruşu KeyLab'ın gerçek kodu gönderdi. Ubuntu 26.04.1 (`ssh.socket`, etkin
+`ufw`) ve Debian 13 (`ssh.service`, `ufw` yok).
+
+| Konu | Sonuç (iki dağıtımda aynı) |
+|---|---|
+| Önizleme | ✅ 2FA yokken, 2FA onay beklerken, dizi yokken ve `nftables.service` açıkken durur |
+| Kurulum ve onay | ✅ Vuruşsuz ve yanlış diziyle kapalı, doğru diziyle açık; eski oturum yaşar ama onaylayamaz; vuruş + anahtar + kodla açılan oturum onaylar |
+| Tekrar koşu | ✅ Değişiklik yok, sayaç kurulmaz; `knock=false` açık kapıyı kaldırmaz |
+| Dizi değişimi | ✅ Yeni dizi (udp) uygulanınca eskisi açmaz; onaylanmazsa süre dolunca **eski dizi** geri gelir |
+| Onaylanmayan ilk kurulum | ✅ Süre dolunca knock iz bırakmadan kalkar, 2FA kalır; o sırada ikinci `apply` reddedilir |
+| Yarıda kalan kurulum | ✅ knockd çöküyorsa `apply` hata verir ve hemen önceki hâle döner |
+| Yeniden başlatma | ✅ Vuruşsuz kapalı, vuruş + kodla girilir; birim döngüsü yok |
+| `knock_disable` | ✅ Vuruşsuz açık, kod yine sorulur, iz ve `failed` birim kalmaz, ikinci koşu değişiklik yapmaz |
+| Sızıntı | ✅ Dizi `--diff -vvv` çıktısında ve sunucuda iki 0600 dosya dışında yok; **ufw günlüğü hariç** (aşağıda) |
+
+- **ufw günlüğü (kalan bedel):** ufw etkinken varsayılan günlük düzeyi, düşürülen vuruş paketlerini **portlarıyla** `/var/log/ufw.log`, `kern.log`, `syslog` ve
+  sistem günlüğüne yazar (0640, `adm` grubu okur). Önizleme bunu söyler ve ufw günlüğünü kapatma komutunu verir; paket kendiliğinden kapatmaz.
+- **Dilim 2.4'e not:** geri alma `knock.seq` dosyasına dokunmaz: onaylanmayan bir dizi değişiminden sonra kapı eski diziyi bekler, dosyada (ve KeyLab'da) yeni dizi
+  durur. KeyLab eski diziyi onaya kadar atmamalıdır.
+
+**Denenmedi:** gerçek sunucu ve bulut firewall'u, KeyLab penceresinden uçtan uca akış, amd64, birden çok SSH portu (birim testiyle sınandı), arayüz adının değişmesi.

@@ -285,6 +285,9 @@
         "prefix": "SSHPOCKET_RESULT linux-hardening.access2fa_status",
         "keys": [
           "totp",
+          "knock",
+          "gate",
+          "knockd",
           "pending"
         ]
       },
@@ -361,6 +364,7 @@
         "prefix": "SSHPOCKET_RESULT linux-hardening.access2fa_apply",
         "keys": [
           "totp",
+          "knock",
           "pending",
           "remaining_seconds"
         ]
@@ -387,6 +391,7 @@
         "prefix": "SSHPOCKET_RESULT linux-hardening.access2fa_confirm",
         "keys": [
           "totp",
+          "knock",
           "pending"
         ]
       },
