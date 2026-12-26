@@ -25,7 +25,7 @@ bulunmaz**; yalnızca bakımcının makinesindedir.
    Etiket **açıklamalıdır (annotated) ama gpg ile imzalı değildir** (`-s` bu makinelerde gpg gerektirir ve kullanılmaz); paketin güvenliği etiketin değil,
    adım 4'teki **SSH imzasının** işidir (`sshpocket-component` ad alanı). `release.sh` yalnızca etiketin var olmasını ve HEAD'i göstermesini ister.
 > **Ön koşul:** betik `scripts/check-consistency.py`'yi çalıştırır, bunun için PyYAML'lı bir Python gerekir. En kolayı:
-> `python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt` (betik `.venv`'i kendiliğinden
+> `python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt` (betik `.venv`'i kendiliğinden
 > kullanır; `.venv/` git'te ignore'dadır). Başka bir Python için `LH_PYTHON=/yol/python3`.
 
 4. **Paketi üret, imzala ve doğrula** (tek komut; etiketten üretir, `.gitattributes` `export-ignore` dosyaları pakete girmez):
@@ -67,7 +67,7 @@ bileşen imzalayıcıları için ayrı bir `allowed_signers` dosyası ve doğrul
 `requirements.in` değiştiğinde hash'li dosyayı yeniden üretin ve temiz bir ortamda deneyin:
 ```bash
 pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in
-python3 -m venv /tmp/denemevenv && /tmp/denemevenv/bin/pip install --require-hashes -r requirements.txt
+python3.13 -m venv /tmp/denemevenv && /tmp/denemevenv/bin/pip install --require-hashes -r requirements.txt
 ```
 
 ## Tek komutla yayın (isteğe bağlı): `scripts/release-publish.sh`
