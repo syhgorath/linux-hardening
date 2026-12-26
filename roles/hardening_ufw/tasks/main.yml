@@ -61,6 +61,25 @@
   register: hardening_ufw_ssh
   changed_when: "'Skipping' not in hardening_ufw_ssh.stdout"
 
+# Port knocking açıkken (docs/design/2fa-knock.md §4.4 B4) SSH'ı knock kapısı kısıtlar: port ufw'de herkese açık kalır, yoksa izinli ağın
+# dışından doğru vuruşla gelen de giremezdi. Kullanıcının kendi "allow <port>/tcp" kuralı varsa ona dokunulmaz (yorum eklemek sahipliğini değiştirirdi).
+- name: Read ufw rules before keeping SSH open for the knock gate
+  ansible.builtin.command: ufw show added
+  register: hardening_ufw_knock_added
+  changed_when: false
+  failed_when: hardening_ufw_knock_added.rc != 0 and not ansible_check_mode
+  check_mode: false
+  when: hardening_access2fa_knock_active | default(false) | bool
+
+- name: Keep SSH open in ufw while the knock gate restricts it
+  ansible.builtin.command:
+    argv: [ufw, allow, "{{ item }}/tcp", comment, access2fa]
+  loop: "{{ hardening_ufw_ssh_ports }}"
+  changed_when: true
+  when:
+    - hardening_access2fa_knock_active | default(false) | bool
+    - hardening_ufw_knock_added.stdout_lines | default([]) | select('match', '^ufw allow ' ~ item ~ '(/tcp)?( comment .*)?$') | list | length == 0
+
 - name: Allow extra ports
   ansible.builtin.command: "ufw allow {{ item }}"
   loop: "{{ hardening_ufw_extra_allow_all }}"

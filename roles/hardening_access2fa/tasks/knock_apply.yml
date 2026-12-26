@@ -1,0 +1,92 @@
+---
+# Knock kapısını kurar (§4.3). Yalnız apply.yml'in geri alma sayacı kurulmuş bloğundan çağrılır. Sıra: kapı → dinleyici → ufw → sshd birim ekleri.
+- name: Write the gate and its services
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop: "{{ hardening_access2fa_knock_files | selectattr('unit_drop_in', 'false') | list }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+# Dizi Ansible'a girmez: betik sunucudaki knock.seq'i okur ve yalnız "changed"/"same" yazar.
+- name: Write the listener configuration from the sequence on the server
+  ansible.builtin.script:
+    cmd: "access2fa_knock.py conf {{ hardening_access2fa_knock_conf_args }}"
+    executable: python3
+  register: hardening_access2fa_knock_conf
+  changed_when: "'changed' in hardening_access2fa_knock_conf.stdout"
+
+- name: Check the gate rules before loading them
+  ansible.builtin.command: "/usr/sbin/nft -c -f {{ hardening_access2fa_state_path | dirname }}/access2fa-gate.nft"
+  changed_when: false
+
+- name: Start the gate
+  ansible.builtin.systemd:
+    name: access2fa-gate.service
+    state: started
+    enabled: true
+    daemon_reload: true
+
+# Kapı zaten çalışıyorsa "started" kuralları yeniden okumaz; birim yeniden BAŞLATILMAZ (Requires= yüzünden sshd de dururdu).
+- name: Load the current gate rules
+  ansible.builtin.command: "/usr/sbin/nft -f {{ hardening_access2fa_state_path | dirname }}/access2fa-gate.nft"
+  changed_when: false
+
+- name: Start the listener
+  ansible.builtin.systemd:
+    name: access2fa-knockd.service
+    state: restarted
+    enabled: true
+
+- name: Check that the gate and the listener really work
+  ansible.builtin.script:
+    cmd: "access2fa_knock.py live --ports '{{ hardening_access2fa_ssh_ports | join(',') }}'"
+    executable: python3
+  register: hardening_access2fa_knock_live
+  changed_when: false
+  failed_when: hardening_access2fa_knock_live.rc != 0 or not (hardening_access2fa_knock_live.stdout | from_json).ok
+
+- name: Look for an active ufw
+  ansible.builtin.command: ufw status
+  register: hardening_access2fa_ufw
+  changed_when: false
+  failed_when: false
+
+- name: Read ufw rules
+  ansible.builtin.command: ufw show added
+  register: hardening_access2fa_ufw_added
+  changed_when: false
+  when: "'Status: active' in (hardening_access2fa_ufw.stdout | default(''))"
+
+# hardening_ufw ile aynı kural: kullanıcının kendi "allow <port>/tcp" kuralı varsa ona dokunulmaz
+- name: Keep SSH open in ufw while the knock gate restricts it
+  ansible.builtin.command:
+    argv: [ufw, allow, "{{ item }}/tcp", comment, access2fa]
+  loop: "{{ hardening_access2fa_ssh_ports }}"
+  changed_when: true
+  when:
+    - "'Status: active' in (hardening_access2fa_ufw.stdout | default(''))"
+    - hardening_access2fa_ufw_added.stdout_lines | default([]) | select('match', '^ufw allow ' ~ item ~ '(/tcp)?( comment .*)?$') | list | length == 0
+
+- name: Create the sshd unit folders
+  ansible.builtin.file:
+    path: "{{ item.dest | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ hardening_access2fa_knock_files | selectattr('unit_drop_in') | list }}"
+  loop_control:
+    label: "{{ item.dest | dirname }}"
+
+- name: Keep sshd from starting without the gate
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop: "{{ hardening_access2fa_knock_files | selectattr('unit_drop_in') | list }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Let systemd read the new units
+  ansible.builtin.systemd:
+    daemon_reload: true

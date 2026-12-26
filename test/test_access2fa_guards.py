@@ -96,6 +96,39 @@ check("2FA acik + eski betik + sayac YOK: DURMAZ (betik arm'da guncellenir; redd
 rc, out, calls = play(PRE, {"hardening_rollback_enabled": False}, check_mode=True, env={"FAKE_PENDING": "yes"})
 check("--check (onizleme) hicbir zaman durdurulmaz", rc == 0, out[-600:])
 
+print("-- port knocking: siradan apply")
+KNOCK = "totp=yes\nknock=yes\n"
+ACCESS = [*PRE, {"ansible.builtin.include_role": {"name": "hardening_preflight", "tasks_from": "access"}}]
+DIS_AG = {"hardening_ssh_allow_from": ["10.0.0.0/8"], "ansible_python_interpreter": sys.executable}
+for metin, gecer in ((KNOCK, True), ("totp=yes\nknock=no\n", False), (ON, False), (None, False)):
+    state(metin)
+    rc, out, _ = play(ACCESS, DIS_AG, env={"SSH_CONNECTION": "203.0.113.9 5555 10.9.9.9 22"})
+    check(f"listede olmayan adres, durum {metin!r}: {'gecer' if gecer else 'DURUR'}", (rc == 0) == gecer and (gecer or "203.0.113.9" in out), out[-500:])
+state(KNOCK)
+rc, out, _ = play(ACCESS, {"hardening_ssh_allow_from": []}, env={"SSH_CONNECTION": "203.0.113.9 5555 10.9.9.9 22"})
+check("knock acikken de bos allow_from reddedilir", rc != 0 and "boş veya tanımsız" in out, out[-500:])
+
+# hardening_ufw'nin knock gorevleri, sahte ufw ile (rolun tamami apt ister)
+UFWBIN = TMP / "ufwbin"
+UFWBIN.mkdir()
+(UFWBIN / "ufw").write_text('#!/bin/sh\n[ "$1 $2" = "show added" ] && { printf "%b" "$FAKE_ADDED"; exit 0; }\necho "ufw $*" >> "$FAKE_LOG"\n')
+(UFWBIN / "ufw").chmod(0o755)
+ufw_tasks = yaml.safe_load((ROOT / "roles/hardening_ufw/tasks/main.yml").read_text(encoding="utf-8"))
+names = [t["name"] for t in ufw_tasks]
+KN = ["Read ufw rules before keeping SSH open for the knock gate", "Keep SSH open in ufw while the knock gate restricts it"]
+check("ufw: knock izni ufw etkinlesmeden ONCE yazilir", all(n in names for n in KN) and names.index(KN[1]) < names.index("Enable ufw"))
+KN_TASKS = [t for t in ufw_tasks if t["name"] in KN]
+for ad, acik, added, beklenen in [
+        ("knock acik, izin yok", True, "ufw allow from 10.0.0.0/8 to any port 22 proto tcp\\n", ["ufw allow 22/tcp comment access2fa"]),
+        ("knock acik, 2222 izni 22 sayilmaz", True, "ufw allow 2222/tcp\\n", ["ufw allow 22/tcp comment access2fa"]),
+        ("knock acik, kart kurali zaten var", True, "ufw allow 22/tcp comment 'access2fa'\\n", []),
+        ("knock acik, kullanicinin kendi kurali var", True, "ufw allow 22/tcp\\n", []),
+        ("knock kapali", False, "", [])]:
+    rc, out, calls = play(KN_TASKS, {"hardening_access2fa_knock_active": acik, "hardening_ufw_ssh_ports": ["22"]},
+                          env={"FAKE_ADDED": added, "PATH": f"{UFWBIN}:{os.environ['PATH']}"})
+    check(f"ufw, {ad}: {beklenen or 'yazilmaz'}", rc == 0 and calls == beklenen, f"{calls} {out[-500:]}")
+state(None)
+
 print("-- verify_access")
 
 

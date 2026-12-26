@@ -1,0 +1,26 @@
+---
+# Yalnız port knocking'i kapatır; iki adımlı giriş kalır. Konsol komutuyla AYNI betiktir (tek uygulama); bekleyen sayacı da o iptal eder.
+- name: Install the console recovery command
+  ansible.builtin.copy:
+    src: hardening-access2fa.sh
+    dest: "{{ hardening_access2fa_recovery_path }}"
+    mode: "0755"
+
+- name: Turn port knocking off
+  ansible.builtin.command: "{{ hardening_access2fa_recovery_path }} off knock"
+  register: hardening_access2fa_knock_off
+  changed_when: "'zaten kapali' not in hardening_access2fa_knock_off.stdout"
+
+- name: Show what was done
+  ansible.builtin.debug:
+    msg: "{{ hardening_access2fa_knock_off.stdout_lines }}"
+
+- name: Read the two-step login state
+  ansible.builtin.include_role:
+    name: hardening_preflight
+    tasks_from: access2fa_state
+
+- name: Show the result line
+  ansible.builtin.debug:
+    msg: >-
+      SSHPOCKET_RESULT linux-hardening.access2fa_knock_disable totp={{ 'yes' if hardening_access2fa_active | bool else 'no' }} knock={{ 'yes' if hardening_access2fa_knock_active | bool else 'no' }}

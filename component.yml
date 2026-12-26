@@ -208,7 +208,7 @@ actions:
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_status"
-      keys: [totp, pending]
+      keys: [totp, knock, gate, knockd, pending]
     warnings:
       - "Salt okunur ve sudo istemez. pending=unknown: onay bekleyen değişiklik root olmadan okunamadı."
   access2fa_prepare:
@@ -252,7 +252,7 @@ actions:
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_apply"
-      keys: [totp, pending, remaining_seconds]
+      keys: [totp, knock, pending, remaining_seconds]
     warnings:
       - "SSH girişini 'anahtar + doğrulama kodu'na çevirir (sudo ve konsol etkilenmez). Onaylanmazsa sunucu hardening_access2fa_rollback_timeout sn sonra kendini önceki duruma döndürür; onay YENİ bir girişle (kodlu) yapılır."
       - "Konsol erişiminizi ve parolanızı şimdi deneyin; telefon sorununda tek yol sağlayıcı konsoludur: `sudo /usr/local/sbin/hardening-access2fa off`."
@@ -267,7 +267,7 @@ actions:
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm"
-      keys: [totp, pending]
+      keys: [totp, knock, pending]
     warnings:
       - "Geri alma sayacını YALNIZ kurulumdan sonra açılmış, doğrulama kodu girilerek yapılmış bir bağlantıdan durdurur; eski ortak oturumdan reddedilir."
   access2fa_disable:

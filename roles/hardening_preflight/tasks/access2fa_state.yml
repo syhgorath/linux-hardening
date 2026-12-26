@@ -1,5 +1,5 @@
 # İki adımlı giriş (docs/design/2fa-knock.md) sunucuda açık mı ve onay bekleyen değişiklik var mı. SALT OKUNUR; --check'te de çalışır.
-# Sonuç: hardening_access2fa_active, hardening_access2fa_pending (bool). Tek gerçek sunucudaki durum dosyasıdır: değişkenler korumayı kaldırmaz.
+# Sonuç: hardening_access2fa_active, hardening_access2fa_knock_active (port knocking), hardening_access2fa_pending (bool). Tek gerçek sunucudaki durum dosyasıdır: değişkenler korumayı kaldırmaz.
 # preflight'ta durur (rollback rolünde değil): her etiketle çalışır, geri alma rolü yalnız ufw/ssh/pam etiketlerinde seçilmeli. verify_access de bunu alır.
 - name: Look for the two-step login state file
   ansible.builtin.stat:
@@ -25,6 +25,7 @@
 - name: Remember whether two-step login is on
   ansible.builtin.set_fact:
     hardening_access2fa_active: "{{ 'content' in hardening_access2fa_file and 'totp=yes' in (hardening_access2fa_file.content | b64decode).splitlines() }}"
+    hardening_access2fa_knock_active: "{{ 'content' in hardening_access2fa_file and 'knock=yes' in (hardening_access2fa_file.content | b64decode).splitlines() }}"
 
 # Sunucudaki betik eski sürümse `pending` komutu yoktur (çıkış 2); betik ancak arm sırasında güncellenir. Bu yüzden komut başarısız olursa
 # yalnız 2FA açık VE sayaç kurulu (armed) iken "bekliyor" sayılır: kurulu değilken reddetmek eski betikli sunucuyu sonsuza dek kilitlerdi.

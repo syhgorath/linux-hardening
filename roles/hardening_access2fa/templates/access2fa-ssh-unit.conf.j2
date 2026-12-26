@@ -1,0 +1,4 @@
+# Ansible tarafından yönetilir (hardening_access2fa). Knock kapısı yüklenmeden sshd başlamaz.
+[Unit]
+Requires=access2fa-gate.service
+After=access2fa-gate.service

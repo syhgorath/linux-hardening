@@ -9,4 +9,10 @@ hardening_access2fa_rollback_timeout: 600     # sn (120-3600): onaylanmazsa geri
 hardening_access2fa_pam_path: /etc/pam.d/sshd
 hardening_access2fa_dropin_path: /etc/ssh/sshd_config.d/00-access-2fa.conf
 hardening_access2fa_recovery_path: /usr/local/sbin/hardening-access2fa
+hardening_access2fa_knock: false              # port knocking; onaylanmış 2FA olmadan reddedilir. false açık bir kapıyı KALDIRMAZ
+hardening_access2fa_interface: ""             # vuruşların dinleneceği arayüz; boş = bağlanılan sunucu adresinin arayüzü
+hardening_access2fa_knock_open_seconds: 30    # sn (10-300): doğru vuruştan sonra yeni bağlantı kabul edilen süre
+hardening_access2fa_knock_packages: [knockd, nftables]
+hardening_access2fa_unit_dir: /etc/systemd/system
+hardening_access2fa_nftables_conf: /etc/nftables.conf
 hardening_access2fa_mark_path: /var/lib/hardening-rollback/access2fa-mark

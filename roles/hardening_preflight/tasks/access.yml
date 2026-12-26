@@ -57,6 +57,7 @@
       Sunucuda SSH_CONNECTION okunamadı (SSH dışı bir bağlantı mı?). Kaynak IP'nin izinli ağlarda olduğu
       doğrulanamadığı için durduruldu.
 
+# Port knocking açıkken SSH portunu ufw değil knock kapısı kısıtlar (hardening_ufw portu açık tutar): bağlanan adres listede olmak zorunda değildir.
 - name: Check client address is inside hardening_ssh_allow_from (ek koleksiyon gerekmez)
   ansible.builtin.command:
     argv: >-
@@ -79,6 +80,7 @@
           print("GECERSIZ: %s" % e)
           sys.exit(2)
       sys.exit(0 if any(ip in n for n in nets) else 1)
+  when: not (hardening_access2fa_knock_active | default(false) | bool)
   become: false
   register: hardening_preflight_source_check
   changed_when: false
@@ -86,6 +88,7 @@
   check_mode: false
 
 - name: Client address must be allowed (aksi halde ufw bu bağlantıyı keser)
+  when: not (hardening_access2fa_knock_active | default(false) | bool)
   vars:
     hardening_preflight_python: >-
       {%- set fp = (ansible_facts.get('python', {}) or {}).get('executable', '') -%}

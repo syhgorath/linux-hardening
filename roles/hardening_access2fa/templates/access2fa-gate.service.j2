@@ -1,0 +1,16 @@
+# Ansible tarafından yönetilir (hardening_access2fa).
+[Unit]
+Description=SSH port knocking gate (linux-hardening)
+DefaultDependencies=no
+After=local-fs.target
+Before=ssh.socket ssh.service network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/linux-hardening/access2fa-gate.nft
+
+[Install]
+WantedBy=multi-user.target
