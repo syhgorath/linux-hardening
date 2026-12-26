@@ -2,7 +2,7 @@
 
 > **Durum (2026-12-01):** aşama 1'in 1.1 (geri alma genişletmesi, #185) ve 1.2 (sıradan apply korumaları, #186) dilimleri `main`'de; 1.3 (`status`, `prepare`, `preview`; yalnız playbook, manifestte değil, gerçek sunucuda denenmedi) yazıldı; 1.4 (kayıt ve `off` betikleri; testlerde sahte araçlarla, ayrıca Ubuntu 26.04 konteynerinde gerçek `google-authenticator`, `sshd` ve geri alma betiğiyle denendi) yazıldı; 1.5 (`apply`, `confirm`, `disable`; aynı konteynerde gerçek Ansible ile: onay, eski bağlantıdan ret, süre dolunca kendiliğinden geri dönüş) yazıldı; 1.6 (manifest: eylemler, değişkenler, kart, akış) yazıldı, KeyLab uygulamasında denenmedi,
 > menüde 2FA eylemi henüz yok. KeyLab'ın aşama 1 parçaları KeyLab `main`'inde (90dd17e), **yayımlanmadı** (son yayın `v4.0.16`; §7.0).
-> **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock): 2.0-2.3 yazıldı ve yerel VM'lerde denendi (§10); kapıyı `access2fa_apply` kurar (`hardening_access2fa_knock=true`), ama **menüde knock ayarı ve eylemi henüz yok** (dilim 2.4).
+> **Aşama 1 (yalnız TOTP) yerel LAB konteynerlerinde denendi (§9)**; gerçek VM ve KeyLab uygulamasıyla denenmedi. Aşama 2 (knock): 2.0-2.3 yazıldı ve yerel VM'lerde denendi (§10); kapıyı `access2fa_apply` kurar (`hardening_access2fa_knock=true`), menüye dilim 2.4 ile girdi (§10.3).
 
 ## 1. Kararlar, varsayımlar, açık konular
 **Kullanıcı kararları** (koordinatör aracılığıyla):
@@ -271,11 +271,11 @@ misafir mod dizisi **gerekmez**. Mevcut ortak oturum (`TWOFA=yes`, #365) kullan�
 | 1.5 | `apply`, `confirm`, `disable` | K2 (birleşik, yayımsız) | Kilit |
 | 1.6 | Manifest: eylemler + kart (tek ayar) + akış; **aşama 1 sürümü** | K3 (birleşik, yayımsız) | |
 | **Aşama 2: knock** | | | |
-| 2.0 | LAB denemesi (nft kapısı, knockd, birim sırası) ✅ (§10) | Vuruş bekleme süresi 0,5 sn | Kod yok |
+| 2.0 | LAB denemesi (nft kapısı, knockd, birim sırası) ✅ (§10) | Vuruş bekleme süresi 0,5 sn (2.4'te 20 ms, §10.3) | Kod yok |
 | 2.1 | Geri alma ve kurtarma betiği knock genişletmesi; B4, B5 ✅ (gerçek sunucuda denenmedi) | - | Kilit |
 | 2.2 | `access2fa_knock` betiği ✅ (iki yerel VM'de, §10; menü eylemi 2.4'te, o zamana dek pakete girmez) | K4 ✅ | Sır |
 | 2.3 | Kapı tablosu, knockd, birimler, `knock_disable` ✅ (iki yerel VM'de, §10.2; değişken ve eylem menüye 2.4'te girer) | - | Kilit |
-| 2.4 | Manifest: knock ayarı + akış adımı; **aşama 2 sürümü** | K5 | |
+| 2.4 | Manifest: knock ayarı, iki eylem, koşullu akış adımı ✅ (§10.3); **aşama 2 sürümü ayrı karar** | K5 ✅ (`when_var`, girişten önce vuruş, onaya dek eski dizi) | |
 
 Eylemler manifeste her aşamanın son diliminde girer; aşama sürümü ilgili KeyLab yayınından önce çıkmaz. Kilit riskli dilimler otomatik
 birleşmez ve gerçek VM'de (snapshot + konsol) doğrulanmadan yayımlanmaz. Aşama 1 gerçek kullanımda doğrulanmadan aşama 2'ye başlanmaz (öneri).
@@ -322,7 +322,7 @@ amd64, gerçek yeniden başlatmada açılış kimliğinin değişmesi (konteyner
 | Geri alma | ✅ Süre dolunca knock kalkar, 2FA kalır, sshd çalışır; sıradan apply geri alınırken çalışan knock'a dokunulmaz |
 | Bozuk kapıyla yeniden başlatma | ✅ `off knock` SSH'ı geri açar; onay bekliyorsa sayaç da kendiliğinden açar |
 | `nftables.service` | ⚠ Varsayılan yapılandırması (`flush ruleset`) başlatılınca **kapıyı siler**: önizleme denetimi şart (§3) |
-| Vuruş portları sessizce düşürülürse | ⚠ 1 sn'lik bekleme TCP'nin yeniden gönderimine denk gelip sırayı bozuyor (0-2/10 kaçırma; 1,1 sn'de 10/10); 0,5 sn'de kaçırma yok |
+| Vuruş portları sessizce düşürülürse | ⚠ 1 sn'lik bekleme TCP'nin yeniden gönderimine denk gelip sırayı bozuyor (0-2/10 kaçırma; 1,1 sn'de 10/10); 0,5 sn'de kaçırma yok. **Eksik ölçüm:** Mac'ten 0,5 sn de bozuyor, §10.3 |
 
 **Denenmedi:** gerçek ağdan vuruş, bulut firewall'u, gerçek sunucu, PAM/TOTP gerçekten açıkken knock, amd64, arayüz adının değişmesi.
 
@@ -355,6 +355,29 @@ Deponun gerçek playbook'ları, Mac'ten sanal ağ üzerinden, **TOTP gerçekten 
 - **ufw günlüğü (kalan bedel):** ufw etkinken varsayılan günlük düzeyi, düşürülen vuruş paketlerini **portlarıyla** `/var/log/ufw.log`, `kern.log`, `syslog` ve
   sistem günlüğüne yazar (0640, `adm` grubu okur). Önizleme bunu söyler ve ufw günlüğünü kapatma komutunu verir; paket kendiliğinden kapatmaz.
 - **Dilim 2.4'e not:** geri alma `knock.seq` dosyasına dokunmaz: onaylanmayan bir dizi değişiminden sonra kapı eski diziyi bekler, dosyada (ve KeyLab'da) yeni dizi
-  durur. KeyLab eski diziyi onaya kadar atmamalıdır.
+  durur. KeyLab eski diziyi onaya kadar atmamalıdır (2.4'te yapıldı, §10.3).
 
 **Denenmedi:** gerçek sunucu ve bulut firewall'u, KeyLab penceresinden uçtan uca akış, amd64, birden çok SSH portu (birim testiyle sınandı), arayüz adının değişmesi.
+
+### 10.3 Menü, kart ve Kur akışı (dilim 2.4)
+Gerçek `keylab run -chain` ikilisi, imzalı yerel paket, sahte uçbirim; yeni açılmış iki VM (Ubuntu 26.04 ve Debian 13), parolalı `sudo`, gerçek TOTP.
+
+| Konu | Sonuç (iki dağıtımda aynı) |
+|---|---|
+| Yalnız iki adımlı giriş | ✅ Dizi adımı atlanır, dizi istenmez |
+| Knock ikinci Kur ile | ✅ KeyLab'da dizi yoksa sunucuya yazmadan durur; varsa dizi yazılır, vuruş + kodla yeni giriş onaylar |
+| Yineleme | ✅ Değişiklik yok, yeni giriş istenmez |
+| Dizi değişimi, onaylandı | ✅ KeyLab sakladığı eski diziyi siler |
+| Dizi değişimi, onaylanmadı (yanlış kod) | ✅ Süre dolunca kapı eski diziye döner; KeyLab önce yenisini, açılmazsa eskisini gönderip girer ve onaylar |
+| `access2fa_knock_disable` | ✅ Vuruşsuz açık, kod yine sorulur |
+| Sızıntı | ✅ `-vvv --diff` ekranında, KeyLab günlüklerinde, durumunda ve `server.env`'de dizi ve sudo parolası yok |
+
+- **KeyLab sözleşmesi (K5):** `when_var` (akış adımı yalnız o bool değişken `true` iken), `fresh_login` öncesi her denemede vuruş, onaya dek eski dizi: bağlanırken önce
+  yenisi, SSH portu açılmazsa eskisi gönderilir.
+
+- **Bulundu ve düzeltildi (KeyLab):** ilk koşuda TCP dizisi tutmadı. macOS, gidiş dönüş süresini bildiği sunucuya yanıtsız ya da reddedilen SYN'i 50-115 ms sonra yineliyor;
+  knockd yinelenen vuruşta sırayı sıfırlıyor. Ölçüm (açılan dizi): 0,5 sn beklemeyle 0/28; 20 ms ile 123/130. Kalan 7 kayıp beklemeden değil ağdan:
+  5, 20, 30 ve 40 ms'de ve UDP'de paketlerin %1-3'ü VM'e hiç ulaşmadı, yinelenen SYN olmadı. KeyLab artık vuruşu gönderip 20 ms sonra bırakır.
+- Tek bir vuruş kaybolursa dizi tutmaz: yeni girişle adım her denemede yeniden vurur; terminalde bağlantıyı yinelemek gerekir.
+
+**Denenmedi:** KeyLab penceresinden akış (uygulamanın diziyi göreve vermesi birim testiyle sınandı), misafir modun gerçek kasası, gerçek sunucu ve bulut firewall'u, amd64.

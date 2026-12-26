@@ -230,6 +230,17 @@ actions:
       - "Sunucuda giriş kullanıcınızın parolası sorulur: telefon kaybolursa sağlayıcı konsoluna yalnız bu parolayla girilir. Parolanız yoksa önce sunucuda `sudo passwd <kullanıcı>`."
       - "Ekrana QR, gizli anahtar ve kurtarma kodları basılır; hiçbir yere kaydedilmez. Kurtarma kodlarını şimdi yazın, bir daha gösterilmez."
       - "İki adımlı giriş açıkken mevcut kayıt yenilenmez; telefon değişimi için önce kapatın."
+  access2fa_knock:
+    platforms: [generic]
+    cmd: "scripts/access2fa-knock.sh"
+    secret_input: knock_sequence       # dizi yalnız betiğin standart girdisine verilir; Ansible'a, komut satırına ve günlüğe girmez
+    when_var: hardening_access2fa_knock # Kur akışında yalnız knock istenirken koşar
+    effects: [changes-config]
+    requires_sudo: true
+    confirm: yes-no
+    warnings:
+      - "Bu sunucu için KeyLab'da kayıtlı vuruş dizisini sunucuya yazar (yalnız root okur). Erişimi değiştirmez; kapıyı access2fa_apply kurar."
+      - "Dizi 3-10 farklı port olmalı ve SSH portunu içermemeli. KeyLab'da dizi kayıtlı değilse adım koşmaz: önce sunucu sayfasındaki Port knocking ayarı."
   access2fa_preview:
     platforms: [generic]
     cmd: "ansible-playbook playbooks/access2fa-preview.yml"
@@ -241,7 +252,7 @@ actions:
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_preview"
       keys: [ready, problems]
     warnings:
-      - "Salt okunur. Kuruluma engel olan her şeyi (parola, anahtar, TOTP kaydı, kayıtsız başka hesaplar, saat, sshd ayarı) nedeniyle söyler ve durur."
+      - "Salt okunur. Kuruluma engel olan her şeyi (parola, anahtar, TOTP kaydı, kayıtsız başka hesaplar, saat, sshd ayarı; knock istenirse onaylı iki adımlı giriş, dizi ve güvenlik duvarı ayarı) nedeniyle söyler ve durur."
   access2fa_apply:
     platforms: [generic]
     cmd: "ansible-playbook playbooks/access2fa-apply.yml"
@@ -255,8 +266,9 @@ actions:
       keys: [totp, knock, pending, remaining_seconds]
     warnings:
       - "SSH girişini 'anahtar + doğrulama kodu'na çevirir (sudo ve konsol etkilenmez). Onaylanmazsa sunucu hardening_access2fa_rollback_timeout sn sonra kendini önceki duruma döndürür; onay YENİ bir girişle (kodlu) yapılır."
+      - "hardening_access2fa_knock=true ise SSH portuna yeni bağlantı yalnız doğru vuruştan sonra kabul edilir. Önce iki adımlı giriş kurulup onaylanmalıdır; knock ikinci bir Kur ile açılır. Knock açıkken SSH'a IPv6 ile girilemez."
       - "Konsol erişiminizi ve parolanızı şimdi deneyin; telefon sorununda tek yol sağlayıcı konsoludur: `sudo /usr/local/sbin/hardening-access2fa off`."
-      - "hardening_rollback_enabled=false iken reddedilir. hardening_access2fa_totp=false açık bir korumayı KALDIRMAZ; kapatmak için access2fa_disable."
+      - "hardening_rollback_enabled=false iken reddedilir. hardening_access2fa_totp=false açık bir korumayı KALDIRMAZ; kapatmak için access2fa_disable (yalnız knock için access2fa_knock_disable)."
   access2fa_confirm:
     platforms: [generic]
     cmd: "ansible-playbook playbooks/access2fa-confirm.yml"
@@ -269,7 +281,7 @@ actions:
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm"
       keys: [totp, knock, pending]
     warnings:
-      - "Geri alma sayacını YALNIZ kurulumdan sonra açılmış, doğrulama kodu girilerek yapılmış bir bağlantıdan durdurur; eski ortak oturumdan reddedilir."
+      - "Geri alma sayacını YALNIZ kurulumdan sonra açılmış, doğrulama kodu girilerek (knock açıksa doğru vuruştan sonra) yapılmış bir bağlantıdan durdurur; eski ortak oturumdan reddedilir."
   access2fa_disable:
     platforms: [generic]
     cmd: "ansible-playbook playbooks/access2fa-disable.yml"
@@ -281,7 +293,19 @@ actions:
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_disable"
       keys: [totp, pending]
     warnings:
-      - "SSH'ı tekrar yalnız anahtarla açar, bekleyen geri alma sayacını iptal eder. TOTP kayıt dosyasına dokunmaz."
+      - "SSH'ı tekrar yalnız anahtarla açar, bekleyen geri alma sayacını iptal eder; port knocking açıksa onu da kapatır. TOTP kayıt dosyasına dokunmaz."
+  access2fa_knock_disable:
+    platforms: [generic]
+    cmd: "ansible-playbook playbooks/access2fa-knock-disable.yml"
+    effects: [changes-config]
+    requires_sudo: true
+    confirm: type-server-name
+    outputs:
+      format: keyvalue-line
+      prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_knock_disable"
+      keys: [totp, knock]
+    warnings:
+      - "Yalnız port knocking'i kapatır: SSH portu vuruşsuz açılır, iki adımlı giriş kalır. KeyLab'daki kayıtlı diziye dokunmaz; değişkeni de false yapın, yoksa sonraki Kur kapıyı yeniden kurar."
 
 # sshpocket'in -e ile verebileceği değişkenler (sshpocket paket standardı §6). hardening_ssh_port YOKTUR (kaldırıldı,
 # port değiştirme desteklenmiyor). Varsayılanlar rollerin defaults/main.yml değerleriyle AYNI olmalı
@@ -1133,6 +1157,27 @@ vars:
     min: 120
     max: 3600
     description: "İki adımlı giriş kurulduktan sonra yeni bir girişle onaylamak için süre (saniye); dolarsa sunucu kendini önceki duruma döndürür. Kayıt, kod girişi ve onay bu süre içinde bitmelidir"
+  - name: hardening_access2fa_knock
+    platforms: [generic]
+    group: Erişim koruması
+    type: bool
+    default: false
+    warn_if: true                      # true = SSH portu yalnız doğru vuruştan sonra açılır
+    description: "true: port knocking kurulur (SSH portu yalnız doğru port sırasına vurulduktan sonra yeni bağlantı kabul eder). Önce iki adımlı giriş kurulup onaylanmalı ve dizi KeyLab'da (sunucu sayfası > Port knocking) kayıtlı olmalıdır. false açık bir kapıyı KALDIRMAZ; kapatmak için access2fa_knock_disable. Açıkken SSH'a IPv6 ile girilemez"
+  - name: hardening_access2fa_knock_open_seconds
+    platforms: [generic]
+    group: Erişim koruması
+    type: int
+    default: 30
+    min: 10
+    max: 300
+    description: "Doğru vuruştan sonra o adresten yeni SSH bağlantısının kabul edildiği süre (saniye). Açılmış oturumlar etkilenmez"
+  - name: hardening_access2fa_interface
+    platforms: [generic]
+    group: Erişim koruması
+    type: string
+    default: ""
+    description: "Vuruşların dinleneceği ağ arayüzü (ör. eth0). Boş (önerilen): bağlanılan sunucu adresinin arayüzü"
 
 # sshpocket'in yukarıdaki cmd'nin sonuna eklediği EK bayraklar. -i (geçici inventory), --limit (sunucu) ve -e @dosya
 # (değişkenler) burada YOKTUR: runner: ansible için bunları sshpocket çalıştırıcısı kendisi ekler (paket standardı §7, §14 madde 7);
@@ -1141,16 +1186,17 @@ invoke:
   append:
     - { arg: "--ask-become-pass", required: true, interactive: true }   # sudo parolasını Ansible kendi istemiyle alır
 
-# Ayar kartı (paket standardı §6, setting_cards/settings). Tek kart, tek ayar; Uygula/Kapat düğmeleri ve Kur akışı.
+# Ayar kartı (paket standardı §6, setting_cards/settings). Tek kart, iki ayar; Uygula/Kapat düğmeleri ve Kur akışı.
 setting_cards:
   - id: erisim_koruma
     label: "Erişim koruması"
-    description: "SSH girişi için telefondaki doğrulama kodu (anahtar + kod). Kurulum geri alma güvenlik ağıyla yapılır; telefon sorununda sağlayıcı konsolundan kapatılır."
-    flow: [access2fa_prepare, access2fa_enroll, access2fa_preview, access2fa_apply, access2fa_confirm]
+    description: "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır."
+    flow: [access2fa_prepare, access2fa_enroll, access2fa_knock, access2fa_preview, access2fa_apply, access2fa_confirm]
     summary:
       action: access2fa_status
       items:
         - { key: totp, label: "İki adımlı giriş" }
+        - { key: knock, label: "Port knocking" }
         - { key: pending, label: "Onay bekliyor", ok: "no" }
 settings:
   - id: totp
@@ -1164,3 +1210,14 @@ settings:
     state:
       action: access2fa_status
       key: totp
+  - id: knock
+    card: erisim_koruma
+    label: "Port knocking"
+    var: hardening_access2fa_knock
+    description: "Açıkken SSH portu yalnız doğru vuruş dizisinden sonra yeni bağlantı kabul eder. İki adımlı giriş onaylandıktan sonra açın; dizi sunucu sayfasındaki Port knocking ayarından gelir. Değeri false yapmak açık kapıyı kaldırmaz: Devre dışı bırak eylemini kullanın."
+    risk: [access-loss]
+    risk_note: "Dizi kaybolursa ya da vuruşlar yolda engellenirse sunucuya yalnız sağlayıcı konsolundan girilir."
+    apply_via: [access2fa_apply, access2fa_knock_disable]
+    state:
+      action: access2fa_status
+      key: knock

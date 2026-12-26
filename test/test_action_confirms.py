@@ -35,6 +35,8 @@ WANT = {
     "access2fa_apply": "type-server-name",
     "access2fa_confirm": "yes-no",
     "access2fa_disable": "type-server-name",
+    "access2fa_knock": "yes-no",
+    "access2fa_knock_disable": "type-server-name",
 }
 
 for fname, comp in (
