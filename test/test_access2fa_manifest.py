@@ -36,6 +36,11 @@ for k, a in acts.items():
         text = (ROOT / pb.group()).read_text(encoding="utf-8") + "".join(p.read_text(encoding="utf-8") for p in (ROOT / "roles/hardening_access2fa/tasks").glob("*.yml"))
         check(f"{k}: sonuc satiri onekle ayni", a["outputs"]["prefix"].split()[-1] in text if "outputs" in a else True)
 
+ignored = {ln.split()[0] for ln in (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines() if ln.endswith(" export-ignore")}
+declared = {a["cmd"].split()[0] for a in m["actions"].values()}
+server_scripts = {str(p.relative_to(ROOT)) for p in (ROOT / "scripts").glob("access2fa-*.sh")}
+check("sunucu betigi ya menude bildirilir ya pakete girmez (ikisi birden degil)", all((s in declared) != (s in ignored) for s in server_scripts), str(sorted(server_scripts)))
+
 print("-- kart ve akis")
 card = next(c for c in m["setting_cards"] if c["id"] == "erisim_koruma")
 check("akis sirasi: hazirlik, kayit, onizleme, uygulama, onay", card["flow"] == ["access2fa_prepare", "access2fa_enroll", "access2fa_preview", "access2fa_apply", "access2fa_confirm"], str(card["flow"]))

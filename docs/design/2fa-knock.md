@@ -270,7 +270,7 @@ misafir mod dizisi **gerekmez**. Mevcut ortak oturum (`TWOFA=yes`, #365) kullan�
 | **Aşama 2: knock** | | | |
 | 2.0 | LAB denemesi (nft kapısı, knockd, birim sırası) ✅ (§10) | Vuruş bekleme süresi 0,5 sn | Kod yok |
 | 2.1 | Geri alma ve kurtarma betiği knock genişletmesi; B4, B5 ✅ (gerçek sunucuda denenmedi) | - | Kilit |
-| 2.2 | `access2fa_knock` betiği | K4 | Sır |
+| 2.2 | `access2fa_knock` betiği ✅ (iki yerel VM'de, §10; menü eylemi 2.4'te, o zamana dek pakete girmez) | K4 ✅ | Sır |
 | 2.3 | Kapı tablosu, knockd, birimler, `knock_disable` | - | Kilit |
 | 2.4 | Manifest: knock ayarı + akış adımı; **aşama 2 sürümü** | K5 | |
 
@@ -322,3 +322,13 @@ amd64, gerçek yeniden başlatmada açılış kimliğinin değişmesi (konteyner
 | Vuruş portları sessizce düşürülürse | ⚠ 1 sn'lik bekleme TCP'nin yeniden gönderimine denk gelip sırayı bozuyor (0-2/10 kaçırma; 1,1 sn'de 10/10); 0,5 sn'de kaçırma yok |
 
 **Denenmedi:** gerçek ağdan vuruş, bulut firewall'u, gerçek sunucu, PAM/TOTP gerçekten açıkken knock, amd64, arayüz adının değişmesi.
+
+### 10.1 Diziyi yazma (dilim 2.2)
+Gerçek `keylab run` ikilisiyle, sahte uçbirimden; Ubuntu 26.04.1 (`sudo.ws`) ve Debian 13. İki dağıtımda aynı: parolalı ve parolasız sudo ile yazılır
+(0600 root), ikinci koşu değişiklik yapmaz, SSH portu içeren dizi reddedilir. KeyLab sudo parolasını önce tek başına doğrular: yanlış parolada sudo
+yeniden sorar ve sonraki satırı (diziyi) parola denemesi sayardı; ayrı doğrulamada dizi hiç gönderilmez. Dizi ve parola ekranda, KeyLab günlüğünde,
+sunucu günlüğünde (`journalctl`, `/var/log`) ve geçici klasörlerde arandı: yalnız `knock.seq` içinde bulundu.
+
+**Karar:** knock açıkken yeni dizi yazılabilir, ama çalışan kapı uygulama adımına kadar **önceki** diziyi bekler; betik bunu söyler.
+
+**Denenmedi:** uygulama penceresinden misafir modla uçtan uca (boru ve kasa birim testiyle sınandı), bütün akışın `--diff -vvv` kanaryası (dilim 2.4), amd64.
