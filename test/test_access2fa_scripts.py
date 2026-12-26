@@ -40,7 +40,7 @@ def files_with(needle):
     return sorted(str(p.relative_to(TMP)) for p in TMP.rglob("*") if p.is_file() and BIN not in p.parents and needle.encode() in p.read_bytes())
 
 
-def enroll_setup(existing=None, chk_ok=True, tool="ok", state=None):
+def enroll_setup(existing=None, chk_ok=True, tool="ok", state=None, modes="NONE,ANSI,UTF8,UTF8_INVERSE,UTF8_GREY", help_rc=0):
     for d in (BIN, HOME, FS):
         shutil.rmtree(d, ignore_errors=True)
     HOME.mkdir()
@@ -53,7 +53,7 @@ def enroll_setup(existing=None, chk_ok=True, tool="ok", state=None):
     # sahte unix_chkpwd: parolayı stdin'den okur, argümanda görmemeli
     fake("unix_chkpwd", f'echo "chkpwd $*" >> "{LOG}"; p=$(tr -d "\\000"); [ "$p" = "{PAROLA if chk_ok else "baska"}" ]')
     write = f'for a; do [ "$prev" = -s ] && out=$a; prev=$a; done; printf "%s\\n" {SIR} > "$out"; chmod 400 "$out"; echo "QR-BURADA {SIR}"'
-    fake("google-authenticator", f'echo "ga $*" >> "{LOG}"; prev=""; ' + {"ok": write, "fail": write + "; exit 1", "empty": "exit 0"}[tool])
+    fake("google-authenticator", f'[ "$1" = --help ] && {{ echo "-Q, --qr-mode={{{modes}}}" >&2; exit {help_rc}; }}; echo "ga $*" >> "{LOG}"; prev=""; ' + {"ok": write, "fail": write + "; exit 1", "empty": "exit 0"}[tool])
 
 
 def enroll(stdin):
@@ -75,10 +75,15 @@ print("-- enroll")
 enroll_setup()
 rc, out, calls = enroll(f"{PAROLA}\n\n")
 check("basarili kayit: dosya yerinde ve 0400", rc == 0 and record() == SIR + "\n" and oct((HOME / ".google_authenticator").stat().st_mode & 0o777) == "0o400", out[-600:])
-check("arac tasarimdaki ayarlarla ve gecici dosyayla cagrilir", "ga -t -d -f -r 3 -R 30 -w 3 -s " + str(HOME / ".2fa-kayit.") in calls, calls)
+check("arac tasarimdaki ayarlarla ve gecici dosyayla cagrilir", "ga -t -d -f -r 3 -R 30 -w 3 -Q UTF8_GREY -s " + str(HOME / ".2fa-kayit.") in calls, calls)
 check("parola arguman olarak verilmez, ciktida gorunmez", PAROLA not in calls and PAROLA not in out and f"chkpwd {ME} nonull" in calls, calls)
 check("sir yalniz kayit dosyasinda, parola hicbir dosyada", files_with(SIR) == ["home/.google_authenticator"] and files_with(PAROLA) == [], f"{files_with(SIR)} {files_with(PAROLA)}")
 check("gecici klasor kalmaz", leftovers() == [], str(leftovers()))
+
+for ad, modes, help_rc, beklenen in [("eski surum", "NONE,ANSI,UTF8", 0, "UTF8"), ("yardim hata koduyla biter", "NONE,ANSI,UTF8,UTF8_GREY", 1, "UTF8_GREY")]:
+    enroll_setup(modes=modes, help_rc=help_rc)
+    rc, out, calls = enroll(f"{PAROLA}\n\n")
+    check(f"QR bicimi, {ad}: {beklenen}", rc == 0 and f"-Q {beklenen} -s " in calls and record() is not None, calls)
 
 enroll_setup()
 rc, out, calls = enroll("yanlis\nyanlis\nyanlis\n")

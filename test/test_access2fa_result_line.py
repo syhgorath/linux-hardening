@@ -3,6 +3,7 @@
 Tam apply bu makinede koşamaz (systemd gerekir; konteyner denemesi ayrı), ama pending/remaining_seconds mantığı burada sınanır."""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -33,9 +34,19 @@ def run(in_place, active, check_mode=False):
     return r.returncode, r.stdout + r.stderr
 
 
+def fields(out):
+    """KeyLab gibi okur: satırdaki her alan anahtar=değer, değerde yalnız izinli karakterler (ters bölü yok); JSON'un kapanış eki atılır."""
+    line = next(ln for ln in out.splitlines() if "SSHPOCKET_RESULT linux-hardening.access2fa_apply" in ln)
+    line = re.sub(r'(\\n)?",?\s*$', "", line[line.index("SSHPOCKET_RESULT"):])
+    toks = line.split()[2:]
+    return dict(t.split("=", 1) for t in toks) if all(re.fullmatch(r"[a-z_]+=[A-Za-z0-9_.:+-]{0,64}", t) for t in toks) else f"okunamaz: {line}"
+
+
 rc, out = run(False, False)
+check("yeni acilis: satir KeyLab'in okuyacagi bicimde", {"totp": "yes", "pending": "yes", "remaining_seconds": "600"}, fields(out))
 check("yeni acilis: pending=yes + kalan sure", (0, True), (rc, "access2fa_apply totp=yes pending=yes remaining_seconds=600" in out))
 rc, out = run(True, True)
+check("zaten yerinde: satir okunur", {"totp": "yes", "pending": "no"}, fields(out))
 check("zaten yerinde: pending=no, sure yok", (0, True, False), (rc, "access2fa_apply totp=yes pending=no" in out, "remaining_seconds" in out))
 rc, out = run(False, False, check_mode=True)
 check("--check: degisiklik yok, totp=no pending=no", (0, True), (rc, "access2fa_apply totp=no pending=no" in out))
