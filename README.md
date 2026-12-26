@@ -42,7 +42,7 @@ Eski **`ubuntu`** grubu geçiş için hâlâ kabul edilir. Desteklenen sistem/s�
 
 ## Başlangıç
 ```
-python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python >= 3.12
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python 3.12–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
 cp inventory/hosts.example.yml inventory/hosts.yml   # kendi makinelerini yaz
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml
@@ -130,7 +130,7 @@ Bilinen çakışmalar (sertleştirmenin meşru kullanımları bozabileceği yerl
 `test/` altındaki testler her PR'da CI'da (`.github/workflows/ci.yml`) çalışır; yerelde:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
 PATH="$PWD/.venv/bin:$PATH" test/run-all.sh          # hepsi
 PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # adı "summary" içerenler
 ```

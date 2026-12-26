@@ -46,7 +46,7 @@ The old **`ubuntu`** group is still accepted for a transition period. Whether a 
 
 ## Getting started
 ```
-python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python >= 3.12
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python 3.12–3.14 (ansible-core 2.21 does not start on 3.15)
 cp inventory/hosts.example.yml inventory/hosts.yml   # write your own machines
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml
@@ -135,7 +135,7 @@ When `harden` is applied, the following are **on by default** and can break a le
 The tests under `test/` run in CI on every PR (`.github/workflows/ci.yml`); locally:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
 PATH="$PWD/.venv/bin:$PATH" test/run-all.sh          # everything
 PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # only tests whose name contains "summary"
 ```
