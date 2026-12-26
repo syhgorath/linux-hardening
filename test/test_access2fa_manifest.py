@@ -16,7 +16,7 @@ from lib import check  # noqa: E402
 m = yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))
 acts = {k: v for k, v in m["actions"].items() if k.startswith("access2fa_")}
 check("component.json guncel", json.loads((ROOT / "component.json").read_text(encoding="utf-8")) == m)
-check("yedi eylem var", sorted(acts) == sorted(f"access2fa_{n}" for n in "status prepare enroll preview apply confirm disable".split()), str(sorted(acts)))
+check("dokuz eylem var", sorted(acts) == sorted(f"access2fa_{n}" for n in "status prepare enroll preview apply confirm disable knock knock_disable".split()), str(sorted(acts)))
 check("hepsi yalniz generic platformda", all(a["platforms"] == ["generic"] for a in acts.values()))
 
 print("-- erisimi degistirenler")
@@ -24,6 +24,11 @@ check("yalniz enroll terminal", [k for k, a in acts.items() if a.get("terminal")
 check("yalniz confirm yeni giris ister", [k for k, a in acts.items() if a.get("fresh_login")] == ["access2fa_confirm"])
 check("terminal adimi sudo istemez ve sonuc dosyasi yok", acts["access2fa_enroll"]["requires_sudo"] is False and "outputs" not in acts["access2fa_enroll"]
       and re.fullmatch(r"scripts/[\w.-]+\.sh", acts["access2fa_enroll"]["cmd"]) and (ROOT / acts["access2fa_enroll"]["cmd"]).exists())
+kn = acts["access2fa_knock"]
+check("diziyi yalniz knock adimi ister: root, sonucsuz, terminalsiz", [k for k, a in m["actions"].items() if "secret_input" in a] == ["access2fa_knock"]
+      and kn["secret_input"] == "knock_sequence" and kn["requires_sudo"] is True and "outputs" not in kn and not kn.get("terminal") and (ROOT / kn["cmd"]).exists())
+check("knock adimi yalniz degisken acikken kosar", [(k, a["when_var"]) for k, a in m["actions"].items() if "when_var" in a] == [("access2fa_knock", "hardening_access2fa_knock")])
+check("knock_disable sunucu adi ister", acts["access2fa_knock_disable"]["confirm"] == "type-server-name")
 check("apply once onizlemeyi ister", acts["access2fa_apply"]["requires"] == ["access2fa_preview"])
 check("apply ve disable sunucu adi ister", acts["access2fa_apply"]["confirm"] == acts["access2fa_disable"]["confirm"] == "type-server-name")
 check("status ve preview degistirmez", acts["access2fa_status"]["effects"] == [] and acts["access2fa_preview"]["effects"] == [])
@@ -43,8 +48,13 @@ check("sunucu betigi ya menude bildirilir ya pakete girmez (ikisi birden degil)"
 
 print("-- kart ve akis")
 card = next(c for c in m["setting_cards"] if c["id"] == "erisim_koruma")
-check("akis sirasi: hazirlik, kayit, onizleme, uygulama, onay", card["flow"] == ["access2fa_prepare", "access2fa_enroll", "access2fa_preview", "access2fa_apply", "access2fa_confirm"], str(card["flow"]))
-st = next(s for s in m["settings"] if s["card"] == "erisim_koruma")
+check("akis sirasi: hazirlik, kayit, dizi, onizleme, uygulama, onay", card["flow"] == ["access2fa_prepare", "access2fa_enroll", "access2fa_knock", "access2fa_preview", "access2fa_apply", "access2fa_confirm"], str(card["flow"]))
+cs = {s["id"]: s for s in m["settings"] if s["card"] == "erisim_koruma"}
+check("kartta iki ayar: totp, knock", list(cs) == ["totp", "knock"], str(list(cs)))
+ks = cs["knock"]
+check("knock ayari: degisken, eylemler, durum, risk", ks["var"] == "hardening_access2fa_knock" and ks["apply_via"] == ["access2fa_apply", "access2fa_knock_disable"]
+      and ks["state"] == {"action": "access2fa_status", "key": "knock"} and "access-loss" in ks["risk"])
+st = cs["totp"]
 check("ayar: degisken tanimli, apply_via apply ve disable", st["var"] == "hardening_access2fa_totp" and st["apply_via"] == ["access2fa_apply", "access2fa_disable"])
 check("ayar: durum status'tan totp", st["state"] == {"action": "access2fa_status", "key": "totp"})
 check("ayar erisim kaybi riski tasir", "access-loss" in st["risk"])
@@ -53,6 +63,9 @@ check("totp degiskeni: bool, varsayilan false, warn_if true", vs["hardening_acce
       and vs["hardening_access2fa_totp"]["warn_if"] is True)
 t = vs["hardening_access2fa_rollback_timeout"]
 check("sure degiskeni: 120-3600, varsayilan 600", (t["min"], t["max"], t["default"]) == (120, 3600, 600))
+k, o, i = (vs[f"hardening_access2fa_{n}"] for n in ("knock", "knock_open_seconds", "interface"))
+check("knock degiskeni: bool, varsayilan false, warn_if true", (k["type"], k["default"], k.get("warn_if")) == ("bool", False, True))
+check("acik kalma suresi 10-300, varsayilan 30; arayuz varsayilani bos", (o["min"], o["max"], o["default"], i["default"]) == (10, 300, 30, ""))
 d = yaml.safe_load((ROOT / "roles/hardening_access2fa/defaults/main.yml").read_text(encoding="utf-8"))
 check("varsayilanlar rol varsayilaniyla ayni", d["hardening_access2fa_totp"] is False and d["hardening_access2fa_rollback_timeout"] == 600)
 

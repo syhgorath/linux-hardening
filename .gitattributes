@@ -7,8 +7,6 @@ scripts/check-consistency.py export-ignore
 scripts/make-component-json.py export-ignore
 scripts/release.sh export-ignore
 scripts/release-publish.sh export-ignore
-# menüde eylem olana dek (docs/design/2fa-knock.md dilim 2.4) pakete girmez; bildirilmeyen betik KeyLab deneme kurulumunu durdurur
-scripts/access2fa-knock.sh export-ignore
 scans export-ignore
 docs/RELEASING.md export-ignore
 test export-ignore
