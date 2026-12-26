@@ -13,7 +13,7 @@ done
 # git kaydındaki izin (depo dışında, örn. yayın arşivinde git yoktur: atlanır)
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   while IFS= read -r f; do bad "git kaydında çalıştırılabilir değil (git update-index --chmod=+x): $f"
-  done < <(git -C "$ROOT" ls-files -s -- 'scripts/*.sh' 'test/*.sh' | awk '$1 != "100755" { print $4 }')
+  done < <(git -C "$ROOT" ls-files -s -- ':(glob)scripts/*.sh' ':(glob)test/*.sh' | awk '$1 != "100755" { print $4 }')
 fi
 [ "$n" -gt 0 ] || bad "hiç betik bulunamadı"
 finish
