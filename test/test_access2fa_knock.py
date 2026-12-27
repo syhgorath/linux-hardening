@@ -7,6 +7,7 @@ burada yalnız görev SIRASI ve kuralların biçimi denetlenir (gerçek VM denem
 import getpass
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -349,8 +350,25 @@ rc, out = play("knock-disable")
 check("knock-disable: ikinci kosu degisiklik bildirmez", rc == 0 and "changed=0 " in out.split("PLAY RECAP")[1], out[-600:])
 
 print("-- sir hijyeni")
-leaks = [o for o in outputs if any(p in o for p in SEQ.split(","))]
-check(f"dizi hicbir ciktida yok ({len(outputs)} kosu, --diff -vvv)", not leaks, leaks[0][:600] if leaks else "")
+# Ansible'ın geçici klasör adı (saat, süreç no, rastgele sayı) ve ondalık kesirler rastlantıyla port içerir: düz alt dizi araması
+# koşu başına ~%13 yanlış alarm veriyordu. Port yalnız tam sayı olarak aranır.
+NOISE = re.compile(r"ansible-(?:tmp-[\d.]+-\d+-\d+|local-\d+\w*)")
+PORT = re.compile(r"(?<!\d)(?<!\d\.)(?:" + SEQ.replace(",", "|") + r")(?!\d)")
+
+
+def leak(text):
+    text = NOISE.sub("ansible-gecici", text)
+    m = PORT.search(text)
+    return text[max(0, m.start() - 200):m.end() + 100] if m else ""
+
+
+a, b, c = SEQ.split(",")
+missed = [t for t in (SEQ, f"sequence = {a}:tcp,{b}:tcp", f"KNOCK_PORTS={SEQ}\\n", f'"{b}"', f"port {c}.", f"+{a}", f"ansible-tmp-1.2-3-4/{c}") if not leak(t)]
+check("sizinti aramasi gercek sizintiyi yakalar", not missed, missed)
+false = [t for t in (f"ansible-tmp-1798.{a}2-{b}-9{c}1", f"ansible-local-{a}x_y", f'"mtime": 1798290.{b}', f"1{a}", f"{c}7") if leak(t)]
+check("sizinti aramasi rastlanti sayilara takilmaz", not false, false)
+leaks = [x for x in map(leak, outputs) if x]
+check(f"dizi hicbir ciktida yok ({len(outputs)} kosu, --diff -vvv)", not leaks, leaks[:1])
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")
