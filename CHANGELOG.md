@@ -30,6 +30,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `rollback_status`: arm'dan sonra sunucu yeniden başlatıldıysa `remaining_seconds` artık `unknown` (zamanlayıcı açılışta baştan sayarken eski bitiş zamanından hesaplanan kısa değer gösteriliyordu; kod okumasıyla bulundu).
 
 ### Değişti
+- Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.12,<3.15`): pakette sabitlenen sürümler 3.15 ile kurulmuyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
 - `access2fa_apply`, `access2fa_confirm` ve `access2fa_status` sonuç satırına `knock=yes|no` eklendi; `status` ayrıca kapının ve dinleyicinin birim durumunu yazar (`gate`, `knockd`). Var olan anahtarlar değişmedi.
 - Hiç uygulanmamış, `harden.yml`'e bağlı olmayan iki iskelet kaldırıldı: `roles/hardening_pve_access/` ve `roles/hardening_preflight/tasks/platform.yml` (çağrılırsa bilerek hata veriyorlardı). Amaçları başka yerde karşılanıyor; tasarım notu (`docs/design/proxmox-host.md`) güncellendi. Davranış değişmedi.
 - `ansible-core` 2.21.5 → 2.21.7 (2.22 kontrol makinesinde Python 3.13 istediğinden alınmadı; Python 3.12 desteği sürüyor, Dependabot `>=2.22` önermez).
