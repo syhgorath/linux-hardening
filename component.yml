@@ -218,7 +218,7 @@ actions:
     requires_sudo: true
     confirm: yes-no
     warnings:
-      - "Yalnız libpam-google-authenticator ve libqrencode4 paketlerini kurar; SSH ve PAM'e dokunmaz, erişim değişmez."
+      - "Yalnız paket kurar: libpam-google-authenticator ve libqrencode4; hardening_access2fa_knock=true ise ayrıca knockd ve nftables. SSH ve PAM'e dokunmaz, erişim değişmez."
   access2fa_enroll:
     platforms: [generic]
     cmd: "scripts/access2fa-enroll.sh"
@@ -1196,6 +1196,7 @@ invoke:
 setting_cards:
   - id: erisim_koruma
     label: "Erişim koruması"
+    catalog: true                      # KeyLab'ın kurulum listesinde de görünür
     description: "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır."
     flow: [access2fa_prepare, access2fa_enroll, access2fa_knock, access2fa_preview, access2fa_apply, access2fa_confirm]
     summary:

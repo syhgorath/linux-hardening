@@ -306,7 +306,7 @@
       "requires_sudo": true,
       "confirm": "yes-no",
       "warnings": [
-        "Yalnız libpam-google-authenticator ve libqrencode4 paketlerini kurar; SSH ve PAM'e dokunmaz, erişim değişmez."
+        "Yalnız paket kurar: libpam-google-authenticator ve libqrencode4; hardening_access2fa_knock=true ise ayrıca knockd ve nftables. SSH ve PAM'e dokunmaz, erişim değişmez."
       ]
     },
     "access2fa_enroll": {
@@ -1708,6 +1708,7 @@
     {
       "id": "erisim_koruma",
       "label": "Erişim koruması",
+      "catalog": true,
       "description": "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır.",
       "flow": [
         "access2fa_prepare",
