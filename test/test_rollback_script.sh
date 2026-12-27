@@ -10,7 +10,7 @@ cat > "$TMP/render.yml" <<Y
   gather_facts: false
   vars:
     hardening_ssh_service: ssh
-    hardening_rollback_timeout: 300
+    hardening_rollback_seconds: 300
   tasks:
     - ansible.builtin.template:
         src: $ROOT/roles/hardening_rollback/templates/hardening-rollback.sh.j2

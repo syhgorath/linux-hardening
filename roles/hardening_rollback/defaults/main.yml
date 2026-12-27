@@ -6,5 +6,8 @@
 hardening_rollback_enabled: true
 # Saniye (30..3600). Uzun bir koşuda yanlışlıkla tetiklenmesin diye ufw/ssh'tan hemen önce kurulur.
 hardening_rollback_timeout: 300
+# İç ayar: sayacın gerçek süresi. Rolü başka süreyle çağıran (hardening_access2fa) BUNU verir: KeyLab menüdeki değişkenlerin hepsini -e ile yollar,
+# -e her şeyi ezer; hardening_rollback_timeout'u include sırasında vermek etkisizdir. component.yml'e EKLENMEZ.
+hardening_rollback_seconds: "{{ hardening_rollback_timeout }}"
 # İç ayar (testlerde değiştirilir): disarm/restore görevlerinin çağırdığı kurulu betik.
 hardening_rollback_bin: /usr/local/sbin/hardening-rollback
