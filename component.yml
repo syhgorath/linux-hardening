@@ -1224,6 +1224,7 @@ settings:
     risk: [access-loss]
     risk_note: "Dizi kaybolursa ya da vuruşlar yolda engellenirse sunucuya yalnız sağlayıcı konsolundan girilir."
     apply_via: [access2fa_apply, access2fa_knock_disable]
+    flow: [access2fa_prepare, access2fa_knock, access2fa_preview, access2fa_apply, access2fa_confirm] # 2FA kaydı yok; prepare knockd ve nftables kurar
     state:
       action: access2fa_status
       key: knock
