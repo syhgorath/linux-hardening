@@ -1771,6 +1771,13 @@
         "access2fa_apply",
         "access2fa_knock_disable"
       ],
+      "flow": [
+        "access2fa_prepare",
+        "access2fa_knock",
+        "access2fa_preview",
+        "access2fa_apply",
+        "access2fa_confirm"
+      ],
       "state": {
         "action": "access2fa_status",
         "key": "knock"

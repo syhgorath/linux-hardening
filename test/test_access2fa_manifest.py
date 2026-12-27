@@ -56,7 +56,10 @@ check("kartta iki ayar: totp, knock", list(cs) == ["totp", "knock"], str(list(cs
 ks = cs["knock"]
 check("knock ayari: degisken, eylemler, durum, risk", ks["var"] == "hardening_access2fa_knock" and ks["apply_via"] == ["access2fa_apply", "access2fa_knock_disable"]
       and ks["state"] == {"action": "access2fa_status", "key": "knock"} and "access-loss" in ks["risk"])
+check("knock akisi: kart akisindan yalniz 2FA kaydi duser", ks.get("flow") == [x for x in card["flow"] if x != "access2fa_enroll"], str(ks.get("flow")))
+check("knock paketlerini prepare kurar (akista kalmali)", "hardening_access2fa_knock_packages" in (ROOT / "roles/hardening_access2fa/tasks/prepare.yml").read_text(encoding="utf-8"))
 st = cs["totp"]
+check("totp kart akisini kullanir (knock aciksa diziyi de yazar)", "flow" not in st)
 check("ayar: degisken tanimli, apply_via apply ve disable", st["var"] == "hardening_access2fa_totp" and st["apply_via"] == ["access2fa_apply", "access2fa_disable"])
 check("ayar: durum status'tan totp", st["state"] == {"action": "access2fa_status", "key": "totp"})
 check("ayar erisim kaybi riski tasir", "access-loss" in st["risk"])
