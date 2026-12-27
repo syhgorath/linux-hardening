@@ -117,6 +117,7 @@
       "requires": [
         "preview"
       ],
+      "ask_after_preview": true,
       "confirm": "yes-no",
       "warnings": [
         "hardening_ssh_allow_from'a sunucuya BAĞLANABİLECEĞİN TÜM ağları yaz (VPN + LAN + ...). ufw yalnızca bunlardan SSH'a izin verir; yalnızca VPN yazarsan LAN'dan SSH kesilir (ping/ARP çalışır, ssh zaman aşar) ve geri alma güvenlik ağı bunu yakalamaz.",
@@ -306,7 +307,7 @@
       "requires_sudo": true,
       "confirm": "yes-no",
       "warnings": [
-        "Yalnız libpam-google-authenticator ve libqrencode4 paketlerini kurar; SSH ve PAM'e dokunmaz, erişim değişmez."
+        "Yalnız paket kurar: libpam-google-authenticator ve libqrencode4; hardening_access2fa_knock=true ise ayrıca knockd ve nftables. SSH ve PAM'e dokunmaz, erişim değişmez."
       ]
     },
     "access2fa_enroll": {
@@ -1708,6 +1709,8 @@
     {
       "id": "erisim_koruma",
       "label": "Erişim koruması",
+      "icon": "🔐",
+      "catalog": true,
       "description": "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır.",
       "flow": [
         "access2fa_prepare",
@@ -1735,6 +1738,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "ssh",
+      "label": "SSH girişi",
+      "icon": "🔑",
+      "description": "Kim, nereden ve hangi yöntemle bağlanabilir. Yanlış ağ listesi SSH'ı keser."
+    },
+    {
+      "id": "duvar",
+      "label": "Güvenlik duvarı",
+      "icon": "🧱",
+      "description": "Gelen trafik kapalıdır; yalnız SSH izni ve burada açtığınız portlar geçer."
+    },
+    {
+      "id": "saldiri",
+      "label": "Saldırı engelleme",
+      "icon": "🚫",
+      "description": "fail2ban: art arda yanlış deneyen adresleri bir süre engeller."
+    },
+    {
+      "id": "paketler",
+      "label": "Güncellemeler ve paketler",
+      "icon": "📦",
+      "description": "Otomatik güvenlik güncellemesi ve paket bütünlüğü."
+    },
+    {
+      "id": "hesaplar",
+      "label": "Hesaplar ve sudo",
+      "icon": "👤",
+      "description": "Parola kuralları ve yönetici yetkisi."
+    },
+    {
+      "id": "cekirdek",
+      "label": "Çekirdek ve diskler",
+      "icon": "🧠",
+      "description": "Çekirdek ayarları, kullanılmayan modüller ve geçici dizinler."
+    },
+    {
+      "id": "denetim",
+      "label": "Kayıt ve denetim",
+      "icon": "📋",
+      "description": "Kim ne yaptı kaydı ve dosya değişikliği takibi."
+    },
+    {
+      "id": "docker_konu",
+      "label": "Docker güvenliği",
+      "icon": "🐳",
+      "description": "Docker kurulu değilse atlanır."
     }
   ],
   "settings": [
@@ -1782,6 +1833,387 @@
         "action": "access2fa_status",
         "key": "knock"
       }
+    },
+    {
+      "id": "ssh_ag",
+      "card": "ssh",
+      "label": "İzinli ağlar",
+      "var": "hardening_ssh_allow_from",
+      "description": "SSH'a izin verilen ağlar (CIDR). Zorunlu: boşken önizleme ve uygulama başlamaz.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Bağlanabileceğiniz TÜM ağları yazın (VPN + LAN). Listede olmayan ağdan SSH kesilir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ssh_parola",
+      "card": "ssh",
+      "label": "Parolayla girişi kapat",
+      "var": "hardening_ssh_disable_password",
+      "description": "Açıkken yalnız anahtarla girilir. Kullanıcının kayıtlı anahtarı yoksa rol durur.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Anahtarla girebildiğinizi önce deneyin; anahtarı olmayan kullanıcı giremez.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ssh_kullanici",
+      "card": "ssh",
+      "label": "Yalnız bu kullanıcılar",
+      "var": "hardening_ssh_allow_users",
+      "description": "Boş: kısıt yok. Dolu: SSH'a yalnız bu kullanıcılar girebilir.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Kendi kullanıcınızı da yazın; listede olmayan giremez.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ssh_grup",
+      "card": "ssh",
+      "label": "Yalnız bu gruplar",
+      "var": "hardening_ssh_allow_groups",
+      "description": "Boş: kısıt yok. Dolu: SSH'a yalnız bu gruplardaki kullanıcılar girebilir.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Kendi grubunuzu da yazın; listede olmayan giremez.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ssh_tunel",
+      "card": "ssh",
+      "label": "Tünel (TCP yönlendirme)",
+      "var": "hardening_ssh_allow_tcp_forwarding",
+      "description": "no: kapalı. SSH tüneli ya da ProxyJump kullanıyorsanız local ya da yes gerekir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ssh_deneme",
+      "card": "ssh",
+      "label": "Bağlantı başına giriş denemesi",
+      "var": "hardening_ssh_max_auth_tries",
+      "description": "1-10. CIS en çok 4 ister.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "duvar_port",
+      "card": "duvar",
+      "label": "Açık portlar",
+      "var": "hardening_ufw_extra_allow",
+      "description": "Gelen trafikte açılacak portlar, ör. 443/tcp ya da 8000:8010/tcp. Web ya da DNS hizmeti olan sunucuda burada yoksa hizmete ulaşılamaz.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "duvar_temizle",
+      "card": "duvar",
+      "label": "Eski SSH izinlerini sil",
+      "var": "hardening_ufw_prune_ssh",
+      "description": "İzinli ağlar listesinde olmayan eski SSH kurallarını siler. Kapalıyken yalnız uyarır.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Kullandığınız bir ağ listede yoksa ondan gelen SSH kesilir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "duvar_giden",
+      "card": "duvar",
+      "label": "Giden trafiği kapat",
+      "var": "hardening_ufw_outgoing_deny",
+      "description": "Sunucunun dışarı açtığı bağlantılar da varsayılan olarak engellenir.",
+      "risk": [
+        "access-loss"
+      ],
+      "risk_note": "Güncelleme, DNS ve yedekleme gibi giden bağlantılar kesilebilir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ban_deneme",
+      "card": "saldiri",
+      "label": "Kaç yanlış denemede",
+      "var": "hardening_fail2ban_maxretry",
+      "description": "Bu kadar başarısız SSH denemesinden sonra adres engellenir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ban_sure",
+      "card": "saldiri",
+      "label": "Engelleme süresi",
+      "var": "hardening_fail2ban_bantime",
+      "description": "Ör. 10m, 1h, 1d.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "ban_muaf",
+      "card": "saldiri",
+      "label": "Hiç engellenmeyecek adresler",
+      "var": "hardening_fail2ban_ignoreip",
+      "description": "Boşlukla ayrılmış adres ya da ağlar. Kendi yönetim ağınızı yazarsanız yanlış denemede dışarıda kalmazsınız.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "guncel_oto",
+      "card": "paketler",
+      "label": "Otomatik güvenlik güncellemesi",
+      "var": "hardening_unattended_upgrades",
+      "description": "Güvenlik güncellemeleri kendiliğinden kurulur.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "guncel_simdi",
+      "card": "paketler",
+      "label": "Uygularken paketleri yükselt",
+      "var": "hardening_apt_upgrade",
+      "description": "Her uygulamada apt-get upgrade koşar; servisler yeniden başlayabilir.",
+      "risk": [
+        "restarts-service"
+      ],
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "paket_butunluk",
+      "card": "paketler",
+      "label": "Paket dosyalarını doğrula",
+      "var": "hardening_debsums",
+      "description": "debsums: kurulu dosyaları bilinen toplamlarıyla karşılaştırır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "eski_istemci",
+      "card": "paketler",
+      "label": "telnet ve ftp'yi kaldır",
+      "var": "hardening_remove_legacy_clients",
+      "description": "Şifresiz eski istemciler kaldırılır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "parola_uzunluk",
+      "card": "hesaplar",
+      "label": "En kısa parola",
+      "var": "hardening_pwquality_minlen",
+      "description": "Yalnız parola değiştirilirken uygulanır; mevcut parolalar geçerli kalır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "parola_gun",
+      "card": "hesaplar",
+      "label": "Parola ömrü (gün)",
+      "var": "hardening_pass_max_days",
+      "description": "Yalnız yeni açılan hesaplara uygulanır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "su_kisit",
+      "card": "hesaplar",
+      "label": "su komutunu kısıtla",
+      "var": "hardening_su_restrict",
+      "description": "su yalnız belirli bir gruba açılır; grup boş oluşturulur.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "sudo_sure",
+      "card": "hesaplar",
+      "label": "sudo parola hatırlama (dakika)",
+      "var": "hardening_sudo_timestamp_timeout",
+      "description": "0: her sudo'da parola sorulur. CIS en çok 15 ister.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "kabuk_sure",
+      "card": "hesaplar",
+      "label": "Boşta kalan oturumu kapat (saniye)",
+      "var": "hardening_shell_timeout_seconds",
+      "description": "0: kapalı. Açıkken boşta kalan kabuk oturumu kapanır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_sysctl",
+      "card": "cekirdek",
+      "label": "Çekirdek sertleştirmesi",
+      "var": "hardening_sysctl_hardening",
+      "description": "Ağ ve bellek korumaları için sysctl ayarları.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_ag",
+      "card": "cekirdek",
+      "label": "Kullanılmayan ağ protokollerini kapat",
+      "var": "hardening_disable_network_protocols",
+      "description": "atm, can, dccp, rds, sctp, tipc.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_usb",
+      "card": "cekirdek",
+      "label": "USB diski kapat",
+      "var": "hardening_disable_usb_storage",
+      "description": "USB disk takılamaz; USB'ye yedek alıyorsanız bunu işaretlemeyin.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_tmp",
+      "card": "cekirdek",
+      "label": "/tmp'den program çalıştırmayı engelle",
+      "var": "hardening_tmp_noexec",
+      "description": "Yalnız ayrı bağlanmış /tmp için geçerlidir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_kilit",
+      "card": "cekirdek",
+      "label": "Modül yüklemeyi kilitle",
+      "var": "hardening_kernel_modules_disabled",
+      "description": "Yeniden başlatmaya kadar geri alınamaz; sonradan modül isteyen yazılım çalışmaz.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "cekirdek_apparmor",
+      "card": "cekirdek",
+      "label": "AppArmor'u zorunlu kipe al",
+      "var": "hardening_apparmor_enforce",
+      "description": "Profili eksik bir uygulama çalışmayabilir.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "denetim_l2",
+      "card": "denetim",
+      "label": "Ayrıntılı denetim kuralları",
+      "var": "hardening_auditd_cis_l2",
+      "description": "CIS Level 2: daha çok olay kaydedilir, günlük büyür.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "denetim_aide",
+      "card": "denetim",
+      "label": "Günlük dosya değişikliği denetimi",
+      "var": "hardening_aide_scheduled_check",
+      "description": "AIDE sistem dosyalarını her gün karşılaştırır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "denetim_gunluk",
+      "card": "denetim",
+      "label": "Günlükleri kalıcı sakla",
+      "var": "hardening_journald_persistent",
+      "description": "Sistem günlükleri yeniden başlatmadan sonra da durur.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "denetim_tarama",
+      "card": "denetim",
+      "label": "Zararlı yazılım taraması",
+      "var": "hardening_malware_scanner",
+      "description": "rkhunter seçilirse kurulur ve her gün denetler.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "docker_ac",
+      "card": "docker_konu",
+      "label": "Docker denetimi",
+      "var": "hardening_docker_enabled",
+      "description": "Docker'a ait denetim ve ayarlar çalışır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "docker_port",
+      "card": "docker_konu",
+      "label": "Dışarı açılmasına izin verilen portlar",
+      "var": "hardening_docker_allowed_published",
+      "description": "Bunların dışındaki yayınlanmış portlar raporda uyarılır.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "docker_ayar",
+      "card": "docker_konu",
+      "label": "Docker ayarlarını yönet",
+      "var": "hardening_docker_daemon_manage",
+      "description": "Güvenli anahtarlar daemon.json'a eklenir; mevcut anahtarlar korunur.",
+      "apply_via": [
+        "apply"
+      ]
+    },
+    {
+      "id": "docker_yeniden",
+      "card": "docker_konu",
+      "label": "Ayar değişince Docker'ı yeniden başlat",
+      "var": "hardening_docker_restart",
+      "description": "Kapalıyken ayarlar bir sonraki yeniden başlatmada geçerli olur.",
+      "risk": [
+        "restarts-service"
+      ],
+      "risk_note": "Konteynerler durabilir.",
+      "apply_via": [
+        "apply"
+      ]
     }
   ]
 }
