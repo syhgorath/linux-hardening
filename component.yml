@@ -226,6 +226,7 @@ actions:
     effects: [changes-config]
     requires_sudo: false               # terminal adımında yasak ölçüde sudo'suz: betik giriş kullanıcısıyla koşar
     confirm: yes-no
+    risk_vars: []                      # riskli değerler ayrıca sorulmaz: bu eylemler yalnız 2FA/knock ayarlarını okur; riski uyarılar ve sunucu adı onayı taşır
     warnings:
       - "Sunucuda giriş kullanıcınızın parolası sorulur: telefon kaybolursa sağlayıcı konsoluna yalnız bu parolayla girilir. Parolanız yoksa önce sunucuda `sudo passwd <kullanıcı>`."
       - "Ekrana QR, gizli anahtar ve kurtarma kodları basılır; hiçbir yere kaydedilmez. Kurtarma kodlarını şimdi yazın, bir daha gösterilmez."
@@ -238,6 +239,7 @@ actions:
     effects: [changes-config]
     requires_sudo: true
     confirm: yes-no
+    risk_vars: []
     warnings:
       - "Bu sunucu için KeyLab'da kayıtlı vuruş dizisini sunucuya yazar (yalnız root okur). Erişimi değiştirmez; kapıyı access2fa_apply kurar."
       - "Dizi 3-10 farklı port olmalı ve SSH portunu içermemeli. KeyLab'da dizi kayıtlı değilse adım koşmaz: önce sunucu sayfasındaki Port knocking ayarı."
@@ -260,6 +262,7 @@ actions:
     requires_sudo: true
     requires: [access2fa_preview]
     confirm: type-server-name
+    risk_vars: []
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_apply"
@@ -276,6 +279,7 @@ actions:
     effects: [changes-config]
     requires_sudo: true
     confirm: yes-no
+    risk_vars: []
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_confirm"
@@ -288,6 +292,7 @@ actions:
     effects: [changes-config]
     requires_sudo: true
     confirm: type-server-name
+    risk_vars: []
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_disable"
@@ -300,6 +305,7 @@ actions:
     effects: [changes-config]
     requires_sudo: true
     confirm: type-server-name
+    risk_vars: []
     outputs:
       format: keyvalue-line
       prefix: "SSHPOCKET_RESULT linux-hardening.access2fa_knock_disable"
