@@ -126,7 +126,7 @@ PAM0 = "# PAM configuration\n@include common-auth\naccount required pam_nologin.
 PAM1 = PAM0.replace("@include common-auth", "auth required pam_google_authenticator.so # access2fa")
 tpl = (ROOT / "roles/hardening_rollback/templates/hardening-rollback.sh.j2").read_text()
 rb = TMP / "hardening-rollback"
-rb.write_text(Environment(keep_trailing_newline=True).from_string(tpl).render(hardening_rollback_timeout=600, hardening_ssh_service="ssh"))
+rb.write_text(Environment(keep_trailing_newline=True).from_string(tpl).render(hardening_rollback_seconds=600, hardening_ssh_service="ssh"))
 rb.chmod(0o755)
 
 

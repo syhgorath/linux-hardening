@@ -157,6 +157,13 @@ def play(name, extra=None, check_mode=False):
     return p.returncode, p.stdout + p.stderr, LOG.read_text().split()
 
 
+def lib_tasks(items):
+    for t in items:
+        yield t
+        for k in ("block", "rescue", "always"):
+            yield from lib_tasks(t.get(k) or [])
+
+
 def untouched():
     return PAM.read_text() == "@include common-auth\n" and not DROPIN.exists() and not STATE.exists() and not REC.exists()
 
@@ -195,6 +202,13 @@ server()
 enabled()
 rc, out, calls = play("confirm")
 check("confirm: bekleyen yoksa pending=no, disarm yok", rc == 0 and "access2fa_confirm totp=yes knock=no pending=no" in out and "disarm" not in calls, out[-700:])
+for want, state, ok in ((True, "totp=yes\n", False), (True, "totp=yes\nknock=no\n", False), (True, "totp=yes\nknock=yes\n", True), (False, "totp=yes\nknock=no\n", True)):
+    server()
+    enabled()
+    STATE.write_text(state)
+    rc, out, calls = play("confirm", {"hardening_access2fa_knock": want})
+    check(f"confirm: knock istenen={want}, sunucuda {'knock=yes' in state}: {'gecer' if ok else 'DURUR (geri alinmis kurulum basari sayilmaz)'}",
+          (rc == 0) == ok and ("Port knocking açık değil" in out) == (not ok) and ("access2fa_confirm totp" in out) == ok, out[-700:])
 server(pending="yes")
 enabled()
 MARK.unlink(missing_ok=True)
@@ -221,6 +235,26 @@ check("sshd yenilenmeden once yapilandirma denetlenir", inner.index("Check that 
 check("isaret ayarlar yururluge girdikten sonra", inner.index("Mark the moment the settings took effect") > inner.index("Reload sshd"), str(inner))
 check("hata olursa onceki hal geri yuklenir", "restore" in str(block["rescue"][0]), str(block["rescue"]))
 check("apply ASLA disarm etmez", "disarm" not in (ROLE / "tasks/apply.yml").read_text(encoding="utf-8"))
+
+print("-- geri alma suresi: KeyLab menudeki degiskenlerin hepsini -e ile yollar")
+# Apply'in GERCEK arm gorevi, kurulum yerine sablonlari gecici klasore yazan bir rol kopyasiyla kosar.
+kopya = TMP / "arm"
+shutil.copytree(ROOT / "roles/hardening_rollback", kopya / "roles/hardening_rollback")
+(kopya / "roles/hardening_rollback/tasks/main.yml").write_text(yaml.safe_dump([
+    {"ansible.builtin.template": {"src": f"{n}.j2", "dest": f"{kopya}/{n}", "mode": "0600"}} for n in ("hardening-rollback.timer", "hardening-rollback.sh")]))
+varsayilan = {v["name"]: v["default"] for v in yaml.safe_load((ROOT / "component.yml").read_text(encoding="utf-8"))["vars"] if "default" in v}
+check("menude genel sure var (ezen deger)", varsayilan["hardening_rollback_timeout"] == 300)
+rol_varsayilan = yaml.safe_load((ROLE / "defaults/main.yml").read_text(encoding="utf-8"))
+for ad, gorevler, ek, want in (("varsayilan", [block["block"][0]], {}, 600), ("kullanici degeri", [block["block"][0]], {"hardening_access2fa_rollback_timeout": 900}, 900),
+                               ("siradan apply genel sureyi kullanir", [{"ansible.builtin.include_role": {"name": "hardening_rollback"}}], {"hardening_rollback_timeout": 240}, 240)):
+    pb = write(kopya / "p.yml", yaml.safe_dump([{"hosts": "localhost", "connection": "local", "gather_facts": False, "vars": rol_varsayilan, "tasks": gorevler}]))
+    p = subprocess.run(["ansible-playbook", "-i", str(ROOT / "test/inventory-local.yml"), str(pb), "-e", json.dumps({**varsayilan, "hardening_ssh_service": "ssh", **ek})],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "ANSIBLE_CONFIG": str(ROOT / "test/ansible-test.cfg")})
+    timer, betik = ((kopya / f"hardening-rollback.{n}").read_text() if p.returncode == 0 else "" for n in ("timer", "sh"))
+    check(f"{ad}: sayac {want} sn", f"OnActiveSec={want}s" in timer and f"TIMEOUT_SECONDS={want}\n" in betik, timer + p.stdout[-500:])
+ezilen = [f"{f.relative_to(ROOT)}: {k}" for f in sorted(ROOT.glob("roles/*/tasks/*.yml")) for t in lib_tasks(yaml.safe_load(f.read_text(encoding="utf-8")) or [])
+          if any(m in t for m in ("ansible.builtin.include_role", "ansible.builtin.import_role")) for k in (t.get("vars") or {}) if k in varsayilan]
+check("role verilen hicbir deger -e ile ezilmez (menudeki degisken adi kullanilmaz)", not ezilen, str(ezilen))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("TAMAM" if lib.fails == 0 else f"BASARISIZ: {lib.fails}")

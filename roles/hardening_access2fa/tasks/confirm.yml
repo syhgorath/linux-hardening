@@ -10,6 +10,12 @@
     msg: "İki adımlı giriş açık değil: kurulmamış ya da süre dolup geri alınmış. Onaylanacak bir şey yok."
   when: not hardening_access2fa_active | bool
 
+# Knock istenirken süre dolup geri alındıysa iki adımlı giriş açık kalır ve bekleyen değişiklik yoktur: başarı saymak kurulmamış knock'u kurulmuş gösterirdi.
+- name: Refuse when the requested port knocking is gone
+  ansible.builtin.fail:
+    msg: "Port knocking açık değil: süre dolmuş ve önceki hâle dönülmüş ya da hiç kurulmamış. İki adımlı giriş açık. Kur ile yeniden deneyin."
+  when: hardening_access2fa_knock | bool and not hardening_access2fa_knock_active | bool and not hardening_access2fa_pending | bool
+
 - name: Verify and confirm the waiting change
   when: hardening_access2fa_pending | bool
   block:
