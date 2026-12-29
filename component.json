@@ -111,6 +111,78 @@
         ]
       }
     },
+    "fail2ban_status": {
+      "cmd": "ansible-playbook playbooks/fail2ban-durum.yml",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur: sunucuda hiçbir şey değişmez.",
+        "Engelli IP adresleri yalnız bu bilgisayarda saklanır (dosya 0600, her okuma öncekinin yerine geçer)."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.fail2ban_status",
+        "keys": [
+          "calisiyor",
+          "jail",
+          "engelli",
+          "kaldirilan"
+        ]
+      }
+    },
+    "fail2ban_apply": {
+      "cmd": "ansible-playbook playbooks/fail2ban-uygula.yml",
+      "effects": [
+        "installs-package",
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "Yalnız fail2ban ayarlarını uygular; SSH, güvenlik duvarı ve diğer alanlara dokunmaz. fail2ban yeniden başlar.",
+        "Sıkı düzeyde kendi adresiniz de birkaç yanlış denemede engellenir. Yönetim adresinizi 'Hiç engellenmeyecek adresler'e yazın ya da konsol erişiminiz olsun."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.fail2ban_apply",
+        "keys": [
+          "calisiyor",
+          "jail",
+          "engelli",
+          "kaldirilan"
+        ]
+      }
+    },
+    "fail2ban_unban": {
+      "cmd": "ansible-playbook playbooks/fail2ban-engel-kaldir.yml",
+      "requires_vars": [
+        "hardening_fail2ban_unban"
+      ],
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "hardening_fail2ban_unban adresinin engeli bütün jail'lerden kalkar. Adres yeniden yanlış denerse yine engellenir."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.fail2ban_unban",
+        "keys": [
+          "calisiyor",
+          "jail",
+          "engelli",
+          "kaldirilan"
+        ]
+      }
+    },
     "preview": {
       "cmd": "ansible-playbook playbooks/harden.yml --check --diff",
       "requires_vars": [
@@ -901,6 +973,40 @@
       "type": "string",
       "default": "no",
       "description": "sshd AllowTcpForwarding: no (varsayılan) | local | remote | yes. ProxyJump/SSH tüneli kullanıyorsanız jump host'ta en az local gerekir; yes gereksiz geniştir. Geçersiz değerde rol hiçbir şey yazmadan durur"
+    },
+    {
+      "name": "hardening_fail2ban_level",
+      "group": "Denetim",
+      "type": "enum",
+      "values": [
+        "ozel",
+        "hafif",
+        "dengeli",
+        "siki"
+      ],
+      "default": "ozel",
+      "description": "fail2ban sıkılığı. ozel (varsayılan): hardening_fail2ban_maxretry ve hardening_fail2ban_bantime kullanılır. hafif: 10 dakikada 10 deneme, 10 dakika engel. dengeli: 10 dakikada 5 deneme, 1 saat; yeniden yakalandıkça katlanır, en çok 1 gün. siki: 1 saatte 3 deneme, 1 gün; en çok 4 hafta"
+    },
+    {
+      "name": "hardening_fail2ban_services",
+      "group": "Denetim",
+      "type": "list[string]",
+      "values": [
+        "nginx",
+        "apache",
+        "postfix",
+        "dovecot",
+        "tekrar"
+      ],
+      "default": [],
+      "description": "SSH dışında korunacak servisler. nginx/apache: parola denemeleri ve açık tarayan botlar; postfix/dovecot: posta girişi; tekrar: bir günde 5 kez engellenen adres 1 hafta bütün portlardan engellenir. Sunucuda olmayan servis atlanır, listeden çıkarılanın jail'i silinir"
+    },
+    {
+      "name": "hardening_fail2ban_unban",
+      "group": "Denetim",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız fail2ban_unban eylemi okur: engeli kaldırılacak tek IPv4/IPv6 adresi"
     },
     {
       "name": "hardening_fail2ban_maxretry",
@@ -1981,13 +2087,39 @@
       ]
     },
     {
+      "id": "ban_duzey",
+      "card": "saldiri",
+      "label": "Sıkılık",
+      "var": "hardening_fail2ban_level",
+      "value_labels": {
+        "ozel": "aşağıdaki kendi değerlerim",
+        "hafif": "10 deneme, 10 dakika",
+        "dengeli": "5 deneme, 1 saat, katlanır",
+        "siki": "3 deneme, 1 gün, katlanır"
+      },
+      "description": "Aynı adres yeniden yakalandıkça süre katlanır. Aşağıdaki iki değer yalnız 'ozel' seçiliyken kullanılır.",
+      "apply_via": [
+        "fail2ban_apply"
+      ]
+    },
+    {
+      "id": "ban_servis",
+      "card": "saldiri",
+      "label": "SSH dışında korunacaklar",
+      "var": "hardening_fail2ban_services",
+      "description": "Yalnız sunucuda kurulu olanlar eklenir. Docker içindeki servisin günlüğü sunucuda görünmez, korunamaz.",
+      "apply_via": [
+        "fail2ban_apply"
+      ]
+    },
+    {
       "id": "ban_deneme",
       "card": "saldiri",
       "label": "Kaç yanlış denemede",
       "var": "hardening_fail2ban_maxretry",
       "description": "Bu kadar başarısız SSH denemesinden sonra adres engellenir.",
       "apply_via": [
-        "apply"
+        "fail2ban_apply"
       ]
     },
     {
@@ -1997,7 +2129,7 @@
       "var": "hardening_fail2ban_bantime",
       "description": "Ör. 10m, 1h, 1d.",
       "apply_via": [
-        "apply"
+        "fail2ban_apply"
       ]
     },
     {
@@ -2007,7 +2139,7 @@
       "var": "hardening_fail2ban_ignoreip",
       "description": "Boşlukla ayrılmış adres ya da ağlar. Kendi yönetim ağınızı yazarsanız yanlış denemede dışarıda kalmazsınız.",
       "apply_via": [
-        "apply"
+        "fail2ban_apply"
       ]
     },
     {

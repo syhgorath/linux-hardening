@@ -6,6 +6,9 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 ## [Yayımlanmamış]
 
 ### Eklendi
+- **fail2ban sıkılık düzeyi ve servis koruması:** `hardening_fail2ban_level` (`hafif`, `dengeli`, `siki`; varsayılan `ozel` = bugünkü davranış) ve `hardening_fail2ban_services` (nginx, apache, postfix, dovecot, tekrar edenler). Sunucuda olmayan servis atlanır: günlüğü bulunmayan bir jail fail2ban'ı ve SSH korumasını tümden durdururdu.
+- **`fail2ban_status`, `fail2ban_apply`, `fail2ban_unban` eylemleri:** engelli adresleri okur (`docs/fail2ban-durum-sema.md`), yalnız fail2ban ayarlarını uygular, tek adresin engelini kaldırır. "Saldırı engelleme" kartı artık paketin tamamını değil yalnız fail2ban'ı uygular.
+- **Uygulamadan sonra fail2ban'ın gerçekten çalıştığı denetlenir;** yeni ayarla açılmazsa servis jail'leri silinir, SSH koruması geri gelir ve eylem hata verir.
 - **Sunucu logları özeti** (`logs` eylemi, salt okunur): SSH girişleri, reddedilen denemeler, sudo kullanımı, hesap değişiklikleri, fail2ban engelleri, ufw'nin düşürdüğü trafik ve servis hataları son `hardening_logs_days` gün (varsayılan 7) için sunucuda özetlenir; sonuç yalnız kontrolcüye yazılır (`sunucu-loglari.tsv`, 0600). sudo komutlarının argümanları alınmaz. Şema: `docs/sunucu-loglari-sema.md`.
 - **Hardening sayfasında konu kartları:** SSH girişi, güvenlik duvarı, saldırı engelleme, güncellemeler, hesaplar, çekirdek, kayıt ve Docker ayarları kendi kartında. Uygulama her zaman paketin tamamını uygular; önizlemeden sonra e/h sorulur (`ask_after_preview`).
 - **Erişim koruması kartı KeyLab'ın kurulum listesinde görünür** (`setting_cards[].catalog`). Hazırlık adımının uyarısı, knock açıkken kurduğu `knockd` ve `nftables`'ı da söyler.

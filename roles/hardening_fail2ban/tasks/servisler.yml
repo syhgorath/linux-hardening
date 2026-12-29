@@ -1,0 +1,57 @@
+# Günlüğü bulunmayan jail fail2ban'ın BÜTÜNÜNÜ durdurur (ölçüldü: 1.1.0, "Have not found any log file"); bu yüzden önce servisin varlığına bakılır.
+- name: Look for the logs of the chosen services
+  ansible.builtin.find:
+    paths: "{{ hardening_fail2ban_known_services[item].log | dirname }}"
+    patterns: "{{ hardening_fail2ban_known_services[item].log | basename }}"
+    follow: true
+  loop: "{{ hardening_fail2ban_services | select('in', hardening_fail2ban_known_services | dict2items | selectattr('value.log', 'defined') | map(attribute='key')) | list }}"
+  register: hardening_fail2ban_logs
+  check_mode: false
+
+- name: Look for the programs of the chosen services
+  ansible.builtin.stat:
+    path: "{{ hardening_fail2ban_known_services[item].bin }}"
+  loop: "{{ hardening_fail2ban_services | select('in', hardening_fail2ban_known_services | dict2items | selectattr('value.bin', 'defined') | map(attribute='key')) | list }}"
+  register: hardening_fail2ban_bins
+  check_mode: false
+
+- name: Services that can be protected here
+  ansible.builtin.set_fact:
+    hardening_fail2ban_present: >-
+      {{ (hardening_fail2ban_logs.results | selectattr('matched', 'gt', 0) | map(attribute='item') | list)
+      + (hardening_fail2ban_bins.results | selectattr('stat.exists') | map(attribute='item') | list) }}
+
+- name: Say which chosen services are not on this server
+  ansible.builtin.debug:
+    msg: >-
+      NOT (fail2ban): {{ hardening_fail2ban_services | difference(hardening_fail2ban_present) | join(', ') }} bu sunucuda bulunamadı (günlük dosyası ya da program yok);
+      jail yazılmadı. Servisi kurduktan sonra yeniden uygulayın. Docker içinde çalışan servisin günlüğü sunucuda görünmez.
+  when: hardening_fail2ban_services | difference(hardening_fail2ban_present) | length > 0
+
+- name: Write the empty stand-in log
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/linux-hardening-bos.log
+    content: ""
+    owner: root
+    group: root
+    mode: "0644"
+  when: hardening_fail2ban_present | length > 0
+
+- name: Write the service jails
+  ansible.builtin.template:
+    src: servis.local.j2
+    dest: "/etc/fail2ban/jail.d/linux-hardening-{{ item }}.local"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    servis: "{{ hardening_fail2ban_known_services[item] }}"
+  loop: "{{ hardening_fail2ban_present }}"
+  notify: Restart fail2ban
+
+- name: Remove the jails of services that are not chosen or not found
+  ansible.builtin.file:
+    path: "/etc/fail2ban/jail.d/linux-hardening-{{ item }}.local"
+    state: absent
+  loop: "{{ hardening_fail2ban_known_services | list | difference(hardening_fail2ban_present) }}"
+  notify: Restart fail2ban

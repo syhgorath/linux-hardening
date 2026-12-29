@@ -23,6 +23,7 @@ DEFAULTS = [
     "roles/hardening_kernel/defaults/main.yml",
     "roles/hardening_auditd/defaults/main.yml",
     "roles/hardening_fail2ban/defaults/main.yml",
+    "roles/hardening_fail2ban/vars/main.yml",
     "roles/hardening_ufw/defaults/main.yml",
     "roles/hardening_ssh/defaults/main.yml",
     "roles/hardening_rollback/defaults/main.yml",

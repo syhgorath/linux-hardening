@@ -1,0 +1,12 @@
+# Tek adresin engelini bütün fail2ban jail'lerinden kaldırır, sonra durumu yeniden okur.
+- name: Fail2ban unban
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Unban and read the status
+      ansible.builtin.include_role:
+        name: hardening_fail2ban
+        tasks_from: durum
+      vars:
+        hardening_fail2ban_unban_now: true
+        hardening_fail2ban_result_name: fail2ban_unban

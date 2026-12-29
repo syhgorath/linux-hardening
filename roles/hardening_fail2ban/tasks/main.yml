@@ -1,3 +1,14 @@
+- name: Check the fail2ban level and services
+  ansible.builtin.assert:
+    that:
+      - hardening_fail2ban_level in (['ozel'] + (hardening_fail2ban_levels | list))
+      - hardening_fail2ban_services is not string
+      - hardening_fail2ban_services | difference(hardening_fail2ban_known_services | list) | length == 0
+    fail_msg: >-
+      hardening_fail2ban_level şunlardan biri olmalı: ozel, {{ hardening_fail2ban_levels | join(', ') }}.
+      hardening_fail2ban_services listesi yalnız şunları içerebilir: {{ hardening_fail2ban_known_services | join(', ') }}.
+    quiet: true
+
 - name: Install fail2ban
   ansible.builtin.apt:
     name: fail2ban
@@ -28,6 +39,9 @@
     group: root
     mode: "0644"
   notify: Restart fail2ban
+
+- name: Jails for other services (hardening_fail2ban_services)
+  ansible.builtin.include_tasks: servisler.yml
 
 # Proxmox VE web arayüzü jail'i (hardening_fail2ban_pve_web, varsayılan KAPALI; yalnızca hardening_platform=proxmox-host). 8006'ya yönelik parola denemelerini banlar; bu savunma
 # pve-firewall'dan bağımsızdır. Yapılandırma `fail2ban-client -t` ile doğrulanır; geçersizse iki dosya silinir ve rol durur (sshd jail'i bozulmasın).
@@ -92,3 +106,8 @@
 # dediği için servis eski ayarda kalır. (Genel force_handlers bilerek açılmaz: doğrulanmamış bir sshd yeniden yüklemesi yapabilir.)
 - name: Apply pending handlers now
   ansible.builtin.meta: flush_handlers
+
+# "started" demek yetmez: geçersiz bir jail'de fail2ban saniyeler içinde kapanır ve sshd koruması da düşer.
+- name: Check that fail2ban answers
+  ansible.builtin.include_tasks: dogrula.yml
+  when: not ansible_check_mode

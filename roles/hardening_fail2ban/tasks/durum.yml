@@ -1,0 +1,56 @@
+# fail2ban durumu: SALT OKUNUR; hardening_fail2ban_unban_now=true ise önce hardening_fail2ban_unban adresinin engelini kaldırır.
+# Sonuç kontrolcüde <hardening_scan_dir>/<host>/fail2ban.tsv (0600), her okuma öncekinin yerine geçer. Şema: docs/fail2ban-durum-sema.md
+- name: "Fail2ban status: address must be a single IP"
+  ansible.builtin.assert:
+    that:
+      - hardening_fail2ban_unban | string is match('^[0-9A-Fa-f:.]{2,45}$')
+    fail_msg: "hardening_fail2ban_unban tek bir IPv4 ya da IPv6 adresi olmalı."
+    quiet: true
+  when: hardening_fail2ban_unban_now | default(false) | bool
+
+- name: "Fail2ban status: destination must be resolvable (HOME ya da XDG_DATA_HOME ya da hardening_scan_dir)"
+  ansible.builtin.assert:
+    that:
+      - (hardening_scan_dir | default('')) | length > 0 or lookup('ansible.builtin.env', 'XDG_DATA_HOME') | length > 0 or lookup('ansible.builtin.env', 'HOME') | length > 0
+    fail_msg: "Çıktı dizini belirlenemedi: hardening_scan_dir verin."
+    quiet: true
+  delegate_to: localhost
+  become: false
+
+- name: "Fail2ban status: read (and unban when asked)"
+  ansible.builtin.command:
+    argv: "{{ ['python3', '-I', '-'] + ([hardening_fail2ban_unban | string] if hardening_fail2ban_unban_now | default(false) | bool else []) }}"
+    stdin: "{{ lookup('ansible.builtin.file', 'engeller.py') }}"
+  register: hardening_fail2ban_status
+  changed_when: hardening_fail2ban_unban_now | default(false) | bool and hardening_fail2ban_status.stdout is search('(?m)^meta\tkaldirilan\t\S+\t[1-9]')
+
+- name: "Fail2ban status: resolve the destination"
+  ansible.builtin.set_fact:
+    hardening_fail2ban_status_dir: >-
+      {{ (hardening_scan_dir | default('')) if (hardening_scan_dir | default('')) | length > 0
+      else (lookup('ansible.builtin.env', 'XDG_DATA_HOME') | default(lookup('ansible.builtin.env', 'HOME') ~ '/.local/share', true)) ~ '/linux-hardening/scans' }}/{{ inventory_hostname }}
+
+- name: "Fail2ban status: write it on the controller (0600)"
+  delegate_to: localhost
+  become: false
+  diff: false
+  block:
+    - name: "Fail2ban status: create the folder (0700)"
+      ansible.builtin.file:
+        path: "{{ hardening_fail2ban_status_dir }}"
+        state: directory
+        mode: "0700"
+      changed_when: false
+    - name: "Fail2ban status: write the file"
+      ansible.builtin.copy:
+        dest: "{{ hardening_fail2ban_status_dir }}/fail2ban.tsv"
+        mode: "0600"
+        content: "{{ hardening_fail2ban_status.stdout }}\n"
+      changed_when: false
+
+- name: "Fail2ban status: show the result line"
+  vars:
+    rows: "{{ hardening_fail2ban_status.stdout_lines | map('split', '\t') | list }}"
+    meta: "{{ dict(rows | selectattr(0, 'equalto', 'meta') | map(attribute=1) | zip(rows | selectattr(0, 'equalto', 'meta') | map(attribute=3))) }}"
+  ansible.builtin.debug:
+    msg: "SSHPOCKET_RESULT linux-hardening.{{ hardening_fail2ban_result_name | default('fail2ban_status') }} calisiyor={{ 'true' if meta.calisiyor == '1' else 'false' }} jail={{ rows | selectattr(0, 'equalto', 'jail') | list | length }} engelli={{ rows | selectattr(0, 'equalto', 'engel') | list | length }} kaldirilan={{ meta.kaldirilan | default('0') }}"

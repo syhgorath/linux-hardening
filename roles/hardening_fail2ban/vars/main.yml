@@ -1,0 +1,16 @@
+# Sıkılık düzeyleri. "ozel" burada yoktur: hardening_fail2ban_maxretry ve hardening_fail2ban_bantime kullanılır.
+# increment: aynı adres yeniden yakalandıkça süre katlanır, maxtime'ı geçmez.
+hardening_fail2ban_levels:
+  hafif: {maxretry: 10, findtime: 10m, bantime: 10m, increment: false, maxtime: ""}
+  dengeli: {maxretry: 5, findtime: 10m, bantime: 1h, increment: true, maxtime: 1d}
+  siki: {maxretry: 3, findtime: 1h, bantime: 1d, increment: true, maxtime: 4w}
+hardening_fail2ban_chosen: "{{ hardening_fail2ban_levels[hardening_fail2ban_level] | default({'maxretry': hardening_fail2ban_maxretry, 'bantime': hardening_fail2ban_bantime}) }}"
+
+# SSH dışında korunabilen servisler. log: jail yalnız bu yola uyan dosya varsa yazılır (günlüğü olmayan jail fail2ban'ı BAŞLATMAZ, sshd koruması da düşer).
+# bin: günlüğü systemd'den okunan servis; program kuruluysa yazılır.
+hardening_fail2ban_known_services:
+  nginx: {jails: [nginx-http-auth, nginx-botsearch], log: "/var/log/nginx/*error.log"}
+  apache: {jails: [apache-auth, apache-botsearch], log: "/var/log/apache2/*error.log"}
+  postfix: {jails: [postfix], bin: /usr/sbin/postfix}
+  dovecot: {jails: [dovecot], bin: /usr/sbin/dovecot}
+  tekrar: {jails: [recidive], log: /var/log/fail2ban.log, bantime: 1w, findtime: 1d, maxretry: 5}

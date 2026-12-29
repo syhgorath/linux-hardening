@@ -1,0 +1,21 @@
+# Yalnız fail2ban ayarlarını uygular (SSH, ufw ve diğer alanlara dokunmaz), sonra durumu okur.
+- name: Fail2ban apply
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  pre_tasks:
+    - name: Preflight (desteklenen OS/sürüm, sürüm değişkenleri)
+      ansible.builtin.include_role:
+        name: hardening_preflight
+    - name: Fail2ban must be enabled in the settings
+      ansible.builtin.assert:
+        that: hardening_fail2ban_enabled | default(true) | bool
+        fail_msg: "hardening_fail2ban_enabled=false: fail2ban bu sunucuda paketin dışında bırakılmış. Uygulamak için true yapın."
+        quiet: true
+  roles:
+    - { role: hardening_fail2ban }
+  post_tasks:
+    - name: Read the status
+      ansible.builtin.include_role:
+        name: hardening_fail2ban
+        tasks_from: durum
+      vars:
+        hardening_fail2ban_result_name: fail2ban_apply
