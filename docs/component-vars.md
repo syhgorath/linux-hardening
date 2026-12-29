@@ -7,7 +7,7 @@ standardının §6'sıyla aynıdır; varsayılanlar rollerin `defaults/main.yml`
 ## Platforma göre süzme (sshpocket menüsü)
 
 `component.yml` üst düzeyinde `platform_var: hardening_platform` bulunur. Eylemlerde ve değişkenlerde isteğe bağlı `platforms: [...]` (izinli değerler: `generic`, `proxmox-host`, `raspberry-pi`) o platformda görünmeyi sağlar; olmayanlar her platformda görünür.
-`group` (1-40 karakter düz metin) menüde değişkenleri gruplar. Eski sshpocket bu alanları yok sayar (geriye uyumlu).
+`group` (1-40 karakter düz metin) menüde değişkenleri gruplar. Eski sshpocket bu alanları yok sayar (geriye uyumlu). `card`, `section` ve `label`: değişkenin KeyLab ayar penceresindeki kartı, "Gelişmiş" bölümündeki alt başlığı ve okunur adı; `settings` içindeki değişkende yazılmaz (`test/test_kart_yerleri.py` denetler).
 
 - Eylemler `pve_firewall_preview` ve `pve_firewall_apply` yalnızca `proxmox-host` menüsünde görünür; `requires` zinciri (`apply` → `preview`) aynı platformlarda olmak zorundadır.
 - On Proxmox değişkeni (`hardening_pve_*`, `hardening_fail2ban_pve_web`, `hardening_aide_pve_excludes`) `platforms: [proxmox-host]` ve `group: Proxmox` taşır.
