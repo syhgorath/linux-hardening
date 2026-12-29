@@ -411,10 +411,16 @@ vars:
     description: "ZORUNLU (ufw ya da ssh alanı açıkken; varsayılan yok, boşken harden.yml durur). SSH'a izin verilen yönetim ağları (CIDR listesi). Sunucuya BAĞLANABİLECEĞİN TÜM ağları yaz (VPN + LAN + ...): ufw yalnızca bunlardan SSH'a izin verir, yalnızca VPN yazarsan LAN'dan SSH kesilir. Kontrol makinesinin sunucudan görünen adresi de listede olmalı"
   - name: hardening_scan_dir
     group: Sistem
+    label: "Raporların bu bilgisayardaki klasörü"
+    card: sistem
+    section: "Diğer"
     type: path
     description: "Lynis raporları ve summary.json buraya yazılır (hassas veri; dizin 0700, dosyalar 0600). Verilmezse kullanıcı klasörü kullanılır (~/.local/share/linux-hardening/scans, XDG_DATA_HOME varsa onun altı), paket klasörü değil"
   - name: hardening_logs_days
     group: Sistem
+    label: "Log özeti kaç günü kapsasın"
+    card: denetim
+    section: "Sistem günlüğü"
     type: int
     default: 7
     min: 1
@@ -422,17 +428,26 @@ vars:
     description: "Sunucu logları özetinin (logs eylemi) kaç günü kapsayacağı. Sunucunun günlüğü daha kısaysa olduğu kadarı okunur"
   - name: hardening_time_report
     group: Sistem
+    label: "Saat raporu"
+    card: sistem
+    section: "Saat"
     type: bool
     default: true
     description: "Salt okunur zaman raporu: chrony çalışıyor mu, kaynaklar seçili mi, saat kaynaklara göre kayık mı (snapshot dönüşünde 'synchronized: yes' yanıltıcı olabilir). Saati ya da yapılandırmayı DEĞİŞTİRMEZ; false = rapor çalışmaz"
   - name: hardening_time_makestep
     group: Sistem
+    label: "Büyük saat kaymasını düzelt"
+    card: sistem
+    section: "Saat"
     type: bool
     default: false
     warn_if: true                      # true = büyük saat kaymasında chronyc makestep / chrony yeniden başlatma (saati sıçratır)
     description: "true: zaman raporu büyük bir saat kayması bulursa düzeltir (chronyc makestep; kaynak seçilmemişse chrony yeniden başlatılır). Saati SIÇRATIR: sertifika geçerliliği, cron/zamanlayıcı sırası ve günlük zaman damgaları etkilenebilir. --check'te çalışmaz. Varsayılan kapalı"
   - name: hardening_time_max_offset_seconds
     group: Sistem
+    label: "Kaç saniye kaymada uyarsın"
+    card: sistem
+    section: "Saat"
     type: int
     default: 5
     min: 1
@@ -466,6 +481,9 @@ vars:
     description: "false (varsayılan): allow_from'da olmayan, bu rolün yazdığı biçimdeki ufw SSH kurallarını yalnızca uyarır. true: bunları siler (kontrol makinesinin adresini kapsayanlara dokunmaz; silmeden sonra eksik kural varsa ufw'yi etkinleştirmeden durur)"
   - name: hardening_apt_listchanges
     group: Paketler
+    label: "Değişiklik notlarını göster (apt-listchanges)"
+    card: paketler
+    section: "Yardımcı araçlar"
     type: bool
     default: true
     description: "true (varsayılan): apt-listchanges kurulur ve yükseltmeyi bloklamayacak şekilde ayarlanır (frontend=text, confirm=false, e-posta yok); değişiklik notları apt çıktısında/günlüğünde görünür. Bilgilendirmedir. apt-listbugs Ubuntu'da yoktur ve eklenmez. false: kurulmaz (kurulu paket kaldırılmaz)"
@@ -476,21 +494,33 @@ vars:
     description: "true (varsayılan): debsums kurulur (Lynis PKGS-7370: paket dosyalarını dpkg'nin bilinen-iyi toplamlarıyla doğrular) ve /etc/default/debsums içinde CRON_CHECK hardening_debsums_cron_check değerine ayarlanır. Zamanlanmış kontrol haftada bir disk okur; sonuç e-postayla gider (MTA yoksa görünmez). false: debsums kurulmaz, CRON_CHECK'e dokunulmaz (kurulu paket kaldırılmaz)"
   - name: hardening_debsums_cron_check
     group: Paketler
+    label: "Paket dosyalarını denetleme sıklığı"
+    card: paketler
+    section: "Bütünlük"
     type: string
     default: "weekly"
     description: "debsums zamanlaması: daily | weekly (varsayılan) | monthly | never (zamanlama yok; Lynis PKGS-7370 zamanlama puanı verilmez). Yalnızca hardening_debsums=true iken"
   - name: hardening_apt_show_versions
     group: Paketler
+    label: "Sürüm listeleyici (apt-show-versions)"
+    card: paketler
+    section: "Yardımcı araçlar"
     type: bool
     default: true
     description: "true (varsayılan): apt-show-versions kurulur (Lynis PKGS-7394: yükseltilebilir paketleri listeler). Salt okunur araç. Lynis'in bu testten puan alması için sistemde yükseltilebilir paket de kalmamalıdır. false: kurulmaz (kurulu paket kaldırılmaz)"
   - name: hardening_process_accounting
     group: Denetim
+    label: "Çalışan komutların kaydı (acct)"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: true
     description: "true (varsayılan): acct kurulur ve acct.service etkinleştirilir (Lynis ACCT-9622: süreç muhasebesi, /var/log/account/pacct). Küçük bir günlük yazma bedeli vardır; logrotate paketle gelir. false: kurulmaz/etkinleştirilmez (kurulu paket kaldırılmaz)"
   - name: hardening_fail2ban_jail_local
     group: Denetim
+    label: "Boş jail.local dosyası oluştur"
+    card: saldiri
+    section: "Genel"
     type: bool
     default: true
     description: "true (varsayılan): boş (yalnızca açıklama) bir /etc/fail2ban/jail.local oluşturulur (Lynis DEB-0880: değişiklikler jail.conf yerine jail.local'de tutulmalı). Var olan jail.local'e dokunulmaz. Davranışı değiştirmez. false: oluşturulmaz"
@@ -502,6 +532,9 @@ vars:
     description: "false (varsayılan): paket güncellemesi yapılmaz. true: her koşuda apt-get upgrade (dist-upgrade DEĞİL, paket kaldırmaz) çalışır. Çalışan servisler (Docker, MySQL, nginx dahil) yeniden başlayabilir; yeni çekirdek/kütüphane yeniden başlatma ister (sunucu yeniden BAŞLATILMAZ, /var/run/reboot-required varsa UYARI). Lynis PKGS-7392'de bekleyen güvenlik güncellemesi en ağır puan kalemidir. Önce snapshot alın"
   - name: hardening_kernel_extra_sysctl
     group: Çekirdek
+    label: "Ek çekirdek korumaları"
+    card: cekirdek
+    section: "Çekirdek"
     type: bool
     default: true
     description: "true (varsayılan): dört ek sysctl: kernel.unprivileged_bpf_disabled=1 (ayrıcalıksız eBPF yeniden başlatmaya kadar kalıcı kapalı; Ubuntu varsayılanı 2 zaten kapalı ama root açabiliyor), fs.protected_fifos=2, kernel.sysrq=0 (VM konsolundan SysRq acil yeniden başlatma kullanılamaz), net.core.bpf_jit_harden=2 (eBPF yoğun iş yüklerinde küçük performans bedeli). false: yazılmaz"
@@ -513,11 +546,17 @@ vars:
     description: "false (varsayılan): yazılmaz. true: kernel.modules_disabled=1 (Lynis KRNL-6000). Yeniden başlatmaya kadar GERİ ALINAMAZ: bundan sonra HİÇBİR çekirdek modülü yüklenemez (Docker overlay/br_netfilter, USB, ağ ve ses sürücüleri, ufw'nin ihtiyaç duyduğu modüller). Ayarı sonradan false yapmak canlı değeri değiştirmez, yeniden başlatma gerekir. Seçenek açıkken yeniden başlatmada kilitten ÖNCE yüklenecek modüller (şu an yüklü olanlar + ufw/netfilter + binfmt_misc) /etc/modules-load.d/60-hardening-preload.conf dosyasına yazılır (ufw bunlar olmadan başlamaz ve güvenlik duvarı sessizce kapalı kalırdı). Yeniden başlatmadan sonra ufw status ve systemctl --failed ile doğrulayın. Proxmox VE hostunda (hardening_platform=proxmox-host) REDDEDİLİR: LXC (veth, overlay), KVM/vhost, bridge/tun ve softdog (HA) modülleri istek üzerine yüklenir ve kilitten sonra yüklenemez. Önce snapshot alın"
   - name: hardening_ufw_log_martians
     group: Güvenlik duvarı
+    label: "Sahte adresli paketleri kaydet"
+    card: duvar
+    section: "Trafik"
     type: bool
     default: true
     description: "true (varsayılan): ufw'nin kendi /etc/ufw/sysctl.conf dosyasında log_martians=1 yapılır ve canlı değer düzeltilir (CIS 3.3.1). ufw dosyası aksi halde log_martians'ı 0'a çekip sysctl.d'deki 1'i eziyordu (gerçek Ubuntu VM'inde Lynis ile görüldü). Hatalı kaynak adresli paketler günlüğe yazılır (gürültülü ağlarda günlük şişebilir). false: dokunulmaz"
   - name: hardening_pam_tmpdir
     group: Hesaplar
+    label: "Her oturuma özel geçici klasör"
+    card: hesaplar
+    section: "Oturum"
     type: bool
     default: true
     description: "true (varsayılan): libpam-tmpdir kurulur; her oturum özel 0700 bir geçici dizin (/tmp/user/<uid>) ve $TMPDIR alır. /tmp'i sabit varsayan betikler etkilenebilir. false: kurulmaz (kurulu paket kaldırılmaz)"
@@ -534,11 +573,17 @@ vars:
     description: "true: su yalnızca hardening_su_group üyelerine açılır (CIS 5.2.7). Grup yoksa BOŞ oluşturulur: root dışında kimse su yapamaz (root pam_rootok ile geçer). sudo, ssh ve konsol girişi etkilenmez; kök olmayan hesapla su çağıran betikler/insanlar bozulur. Geri almak için /etc/pam.d/su'daki pam_wheel satırını silin. Varsayılan kapalı"
   - name: hardening_su_group
     group: Hesaplar
+    label: "su kullanabilecek grup"
+    card: hesaplar
+    section: "sudo"
     type: string
     default: sugroup
     description: "su yapabilecek grup (hardening_su_restrict=true iken). Varsayılan sugroup boş oluşturulur (en sıkı). Mevcut bir gruba (örn. sudo) çevrilirse o grubun üyeleri su yapabilir. Küçük harf, rakam, _ ve -; en çok 32 karakter"
   - name: hardening_root_env_report
     group: Denetim
+    label: "Root ortamı raporu"
+    card: denetim
+    section: "Raporlar"
     type: bool
     default: true
     description: "true (varsayılan): root ortamı SALT OKUNUR raporu (CIS 5.4.2: root PATH bütünlüğü ve root umask): PATH'te boş girdi, '.', olmayan ya da yazılabilir dizin ve 027'den gevşek umask uyarılır. Hiçbir şeyi değiştirmez. false: rapor çalışmaz"
@@ -550,12 +595,18 @@ vars:
     description: "true (varsayılan): /tmp'ye nodev,nosuid,noexec uygulanır (tmp.mount drop-in'i + anında remount; yalnızca AYRI ve tmpfs olan /tmp). /tmp'ten doğrudan çalıştırma kapanır: /tmp'ten ikili çalıştıran uygulamalar (PHP/Java/Node işleri, bazı paket betikleri) bozulabilir; sorun olursa false yapın. Ansible etkilenmez (~/.ansible/tmp). false: dokunulmaz"
   - name: hardening_shm_noexec
     group: Çekirdek
+    label: "Paylaşımlı bellekten program çalışmasın"
+    card: cekirdek
+    section: "Geçici alanlar"
     type: bool
     default: true
     warn_if: false                     # false = /dev/shm noexec/nosuid/nodev uygulanmaz
     description: "true (varsayılan): /dev/shm'ye nodev,nosuid,noexec uygulanır (/etc/fstab satırı + anında remount; fstab'da /dev/shm satırı zaten varsa üstüne yazılmaz). Paylaşımlı bellekten çalıştırma yapan uygulamalar bozulabilir; sorun olursa false yapın. false: dokunulmaz"
   - name: hardening_tmp_report
     group: Çekirdek
+    label: "/tmp ve /dev/shm raporu"
+    card: cekirdek
+    section: "Geçici alanlar"
     type: bool
     default: true
     description: "true (varsayılan): /tmp ve /dev/shm bağlama seçenekleri SALT OKUNUR raporu (CIS 1.1.2: ayrı bağlama, nodev, nosuid, noexec). Hiçbir şeyi değiştirmez; noexec yoksa yalnızca not düşer, nodev/nosuid yoksa, ayrı bağlama değilse ya da Ansible remote_tmp /tmp altındaysa uyarır. false: rapor çalışmaz"
@@ -573,18 +624,27 @@ vars:
     description: "true: daemon.json'a live-restore ve günlük boyutu sınırı gibi anahtarlar BİRLEŞTİRİLİR (mevcut anahtarlar korunur, yedek alınır; geçersiz JSON'a dokunulmaz). Değişiklik çoğu zaman Docker yeniden başlatması ister. Varsayılan kapalı"
   - name: hardening_docker_no_new_privileges
     group: Docker
+    label: "Konteynerler yetki yükseltemesin"
+    card: docker_konu
+    section: "Docker servisi"
     type: bool
     default: false
     warn_if: true                      # true = daemon.json'a no-new-privileges yazılır (konteyner içinde setuid kullanan süreçler bozulur)
     description: "true: daemon.json'a no-new-privileges (CIS Docker 2.15) yazılır; konteyner içinde setuid ikili kullanan süreçler (örn. sudo) bozulur. Yalnızca hardening_docker_daemon_manage=true iken etkilidir; yeniden başlatma ister. Varsayılan kapalı"
   - name: hardening_docker_userland_proxy_off
     group: Docker
+    label: "Docker'ın kendi vekilini kapat"
+    card: docker_konu
+    section: "Docker servisi"
     type: bool
     default: false
     warn_if: true                      # true = daemon.json'a userland-proxy=false yazılır (bazı ağ düzenleri etkilenir)
     description: "true: daemon.json'a userland-proxy=false (CIS Docker 2.17) yazılır; docker-proxy yerine iptables kullanılır, bazı ağ düzenlerinde ('hairpin NAT') fark eder. Yalnızca hardening_docker_daemon_manage=true iken etkilidir; yeniden başlatma ister. Varsayılan kapalı"
   - name: hardening_docker_icc_off
     group: Docker
+    label: "Konteynerler birbirine ulaşamasın"
+    card: docker_konu
+    section: "Docker servisi"
     type: bool
     default: false
     warn_if: true                      # true = daemon.json'a icc=false yazılır (varsayılan köprüde konteynerler birbirine ulaşamaz)
@@ -608,6 +668,9 @@ vars:
     description: "true (varsayılan): usb-storage çekirdek modülü yüklenemez (CIS); USB diske yedek/kurtarma çalışmaz. false: bu rolün yazdığı kural dosyası silinir, USB depolama tekrar kullanılabilir"
   - name: hardening_disable_coredump
     group: Çekirdek
+    label: "Çökme dökümlerini kapat"
+    card: cekirdek
+    section: "Süreçler"
     type: bool
     default: false
     warn_if: true                      # true = çökme dökümü (core dump) alınmaz
@@ -627,6 +690,9 @@ vars:
     description: "Etkileşimli kabuk boşta kalma süresi (saniye, TMOUT); 0 = kapalı (varsayılan). Açılınca boşta kalan kabuk oturumları kapanır"
   - name: hardening_pwquality_difok
     group: Hesaplar
+    label: "Eskisinden farklı en az karakter"
+    card: hesaplar
+    section: "Parola kalitesi"
     type: int
     default: 0
     min: 0
@@ -634,6 +700,9 @@ vars:
     description: "Parola kalitesi (CIS 5.3.3.2.1): yeni parolada eskisinde bulunmaması gereken en az karakter sayısı (pwquality difok); 0 = yazılmaz (varsayılan), CIS 2 ya da daha fazla. Yalnızca parola DEĞİŞTİRİRKEN uygulanır, girişi etkilemez"
   - name: hardening_pwquality_maxsequence
     group: Hesaplar
+    label: "Ardışık karakter sınırı (1234, abcd)"
+    card: hesaplar
+    section: "Parola kalitesi"
     type: int
     default: 0
     min: 0
@@ -641,27 +710,42 @@ vars:
     description: "Parola kalitesi (CIS 5.3.3.2.5): ardışık karakter dizisinin (12345, fedcb) izinli en uzun uzunluğu (pwquality maxsequence); 0 = yazılmaz (varsayılan), CIS 3 ya da daha az. Yalnızca parola DEĞİŞTİRİRKEN uygulanır"
   - name: hardening_pwquality_enforce_for_root
     group: Hesaplar
+    label: "Kurallar root için de geçerli"
+    card: hesaplar
+    section: "Parola kalitesi"
     type: bool
     default: false
     description: "true: parola kalitesi kuralları root'un parola değişikliğine de uygulanır (CIS 5.3.3.2.8, pwquality enforce_for_root). Parolayı betikle ayarlayan otomasyonun zayıf parolası reddedilir. Varsayılan false"
   - name: hardening_journald_rotation
     group: Sistem
+    label: "Günlük boyutunu sınırla"
+    card: denetim
+    section: "Sistem günlüğü"
     type: bool
     default: false
     warn_if: true                      # true = journald boyut/süre sınırları yazılır; sınırı aşan ESKİ günlükler silinir
     description: "true: journald döndürme/boyut sınırları yazılır (CIS 6.1.1.1.5: SystemMaxUse, RuntimeMaxUse, MaxFileSec). Sınırı aşan eski günlükler silinir, saklama süresi kısalır. Varsayılan kapalı"
   - name: hardening_journald_system_max_use
     group: Sistem
+    label: "Diskte en çok"
+    card: denetim
+    section: "Sistem günlüğü"
     type: string
     default: "1G"
     description: "journald SystemMaxUse (sayı + K|M|G|T, örn. 1G). Yalnızca hardening_journald_rotation=true iken etkili"
   - name: hardening_journald_runtime_max_use
     group: Sistem
+    label: "Bellekte en çok"
+    card: denetim
+    section: "Sistem günlüğü"
     type: string
     default: "200M"
     description: "journald RuntimeMaxUse (sayı + K|M|G|T, örn. 200M). Yalnızca hardening_journald_rotation=true iken etkili"
   - name: hardening_journald_max_file_sec
     group: Sistem
+    label: "Tek dosya en çok ne kadar sürsün"
+    card: denetim
+    section: "Sistem günlüğü"
     type: string
     default: "1month"
     description: "journald MaxFileSec (sayı + s|min|h|day|week|month|year, örn. 1month). Yalnızca hardening_journald_rotation=true iken etkili"
@@ -677,21 +761,33 @@ vars:
     description: "SSH erişim kısıtı (CIS 5.1.5, sshd AllowGroups): yalnızca bu gruplardaki kullanıcılar SSH ile girebilir; boş = kısıt yok (varsayılan). Ansible'ın bağlandığı kullanıcı bu gruplarda değilse rol hiçbir şey yazmadan durur"
   - name: hardening_report
     group: Denetim
+    label: "Sistem raporu"
+    card: denetim
+    section: "Raporlar"
     type: bool
     default: true
     description: "true (varsayılan): SALT OKUNUR sistem raporu (CIS 3.1.1 IPv6 durumu, 2.1.23 dinleyen servisler, 7.2.11 kullanıcı nokta dizinleri, 5.3.3.4.1 nullok ve boş parolalı hesaplar). Hiçbir şeyi değiştirmez; yalnızca not ve uyarı yazar"
   - name: hardening_approved_listeners
     group: Denetim
+    label: "Onaylı dinleyen portlar"
+    card: denetim
+    section: "Raporlar"
     type: list[string]
     default: []
     description: "Onaylı dinleyen portlar (\"22/tcp\", \"123/udp\"). Boş (varsayılan): rapor yalnızca yerel olmayan adreste dinleyen portları not eder. Dolu: listede olmayanlar UYARI olur (CIS 2.1.23); hiçbir servis kapatılmaz. Yalnızca hardening_report=true iken etkili"
   - name: hardening_systemd_security_report
     group: Denetim
+    label: "Servis yalıtım raporu"
+    card: denetim
+    section: "Raporlar"
     type: bool
     default: true
     description: "true (varsayılan): systemd servis sandbox özeti (systemd-analyze security) SALT OKUNUR rapora NOT olarak eklenir: kaç birim OK/MEDIUM/EXPOSED/UNSAFE ve bu paketin yönettiği servislerin puanı. Dağıtım servislerinin çoğu varsayılan olarak sandbox'sızdır (UNSAFE olağan), bu yüzden uyarı üretilmez; hiçbir servis ayarı değiştirilmez. false: bu not atlanır."
   - name: hardening_systemd_security_units
     group: Denetim
+    label: "Raporda gösterilecek servisler"
+    card: denetim
+    section: "Raporlar"
     type: list[string]
     default: [ssh.service, sshd.service, fail2ban.service, auditd.service, cron.service, chrony.service, ufw.service]
     description: "Sandbox özetinde puanı ayrıca gösterilecek servis birimleri (sistemde olmayanlar atlanır). Yalnızca rapor; hardening_systemd_security_report=true iken kullanılır."
@@ -755,6 +851,9 @@ vars:
     description: "Yeni hesaplar için parola en çok kaç gün geçerli (login.defs PASS_MAX_DAYS; CIS 365 ya da daha az). Yalnızca YENİ hesapları etkiler"
   - name: hardening_pass_min_days
     group: Hesaplar
+    label: "Parola en erken kaç günde değişebilir"
+    card: hesaplar
+    section: "Parola süresi"
     type: int
     default: 1
     min: 0
@@ -762,6 +861,9 @@ vars:
     description: "Yeni hesaplar için parolanın değiştirilebilmesi için en az gün (PASS_MIN_DAYS; CIS 1 ya da daha fazla). Yalnızca YENİ hesapları etkiler"
   - name: hardening_pass_warn_age
     group: Hesaplar
+    label: "Süre dolmadan kaç gün önce uyarılsın"
+    card: hesaplar
+    section: "Parola süresi"
     type: int
     default: 7
     min: 0
@@ -769,6 +871,9 @@ vars:
     description: "Parola dolmadan kaç gün önce uyarılır (PASS_WARN_AGE; CIS 7 ya da daha fazla). Yalnızca YENİ hesapları etkiler"
   - name: hardening_umask
     group: Hesaplar
+    label: "Yeni dosyaların izin maskesi (umask)"
+    card: hesaplar
+    section: "Oturum"
     type: string
     default: "027"
     description: "Varsayılan umask (login.defs UMASK; CIS 027 ya da daha kısıtlı). YENİ dosyaların izinlerini etkiler; 027 grup yazma ve diğer erişimi kapatır"
@@ -781,32 +886,44 @@ vars:
     description: "En düşük parola uzunluğu (pwquality minlen; CIS 14 ya da daha fazla). Yalnızca parola DEĞİŞTİRİRKEN uygulanır, girişi etkilemez"
   - name: hardening_ufw_extra_allow_host
     group: Güvenlik duvarı
+    label: "Yalnız bu sunucuya özel portlar"
+    card: duvar
+    section: "Ek kurallar"
     type: list[string]
     default: []
     description: "Yalnızca BU sunucuya özel ek ufw kuralları (hardening_ufw_extra_allow ile BİRLEŞTİRİLİR, tekrarlar atılır). Biçimler: \"443/tcp\", \"80\", \"8000:8010/tcp\" ya da kaynak kısıtlı \"from 192.0.2.5 to any port 6379 proto tcp\". Geçersiz girdide ufw'ye dokunulmadan durur"
   - name: hardening_auditd_docker_rules
     group: Denetim
+    label: "Docker dosyalarını da izle"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: true
     description: "true (varsayılan): Docker kuruluysa Docker dosyaları/dizinleri için denetim kuralı eklenir (CIS Docker 1.1.x); yalnızca VAR OLAN yollar için yazılır. false: Docker audit kuralı eklenmez"
   - name: hardening_sudo_logfile
     group: Hesaplar
+    label: "sudo günlük dosyası"
+    card: hesaplar
+    section: "sudo"
     type: path
     default: /var/log/sudo.log
     description: "sudo günlük dosyası (CIS 5.2.3). Ubuntu 26.04'te varsayılan sudo-rs dosya günlüğünü desteklemez, orada olaylar journald'e gider ve bu değer kullanılmaz"
   - name: hardening_sudo_use_pty
     group: Hesaplar
+    label: "Komutları ayrı uçbirimde çalıştır"
+    card: hesaplar
+    section: "sudo"
     type: bool
     default: true
     warn_if: false                     # false = sudo use_pty kapalı (CIS 5.2.2 korumasını kaldırır)
-    description: "true (varsayılan): sudoers 'Defaults use_pty' (sudo komutları pty'de çalışır, CIS 5.2.2). false: bu satır yazılmaz. Eskiden sabit açıktı."
+    description: "true (varsayılan): sudoers 'Defaults use_pty' (sudo komutları pty'de çalışır, CIS 5.2.2). false: bu satır yazılmaz."
   - name: hardening_sudo_timestamp_timeout
     group: Hesaplar
     type: int
     default: 15
     min: 0
     max: 120
-    description: "sudoers 'Defaults timestamp_timeout' (dakika, 0-120; CIS en çok 15 ister). 0 her sudo'da parola ister; -1 (süresiz) kabul edilmez. Eskiden sabit 15'ti; varsayılan aynı."
+    description: "sudoers 'Defaults timestamp_timeout' (dakika, 0-120; CIS en çok 15 ister). 0 her sudo'da parola ister; -1 (süresiz) kabul edilmez."
   - name: hardening_auditd_cis_l2
     group: Denetim
     type: bool
@@ -815,18 +932,27 @@ vars:
     description: "true: CIS Level 2 denetim kuralları (6.2.3.x: ayrıcalıklı komutlar, başarısız dosya erişimleri, chmod/chown/xattr, silme/yeniden adlandırma, mount, oturum, PAM/hosts/issue/AppArmor izleme) /etc/audit/rules.d/61-hardening-cis-l2.rules'a yazılır ve audit günlük/yapılandırma/araç dosyalarının izinleri sıkılaşır (6.2.4.x). Günlük hacmi ciddi artar, disk dolabilir; `-e 2` (değiştirilemez yapılandırma) bilerek YOKTUR. Varsayılan kapalı; false'a dönünce kural dosyası silinir, izinler gevşetilmez"
   - name: hardening_auditd_conf_cis
     group: Denetim
+    label: "CIS'e göre günlük saklama"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: false
     warn_if: true                      # keep_logs günlükleri silmez: disk dolabilir; düşük diskte tek kullanıcı kipine geçer
     description: "false (varsayılan): auditd.conf'a dokunulmaz. true: /etc/audit/auditd.conf'a max_log_file = 8, max_log_file_action = keep_logs (günlükler ASLA silinmez: disk dolabilir), space_left_action = email (bir MTA ister), admin_space_left_action = single (düşük diskte tek kullanıcı kipine geçer, konsol gerekir) yazılır (CIS 6.2.2). Değerler rolde hardening_auditd_conf_values ile değiştirilir. Kapatınca yazılan değerler GERİ ALINMAZ (eski değerler tutulmaz); geri almak için snapshot ya da elle düzeltme gerekir. Önce snapshot alın"
   - name: hardening_auditd_disk_full_halt
     group: Denetim
+    label: "Denetim diski dolunca sunucuyu durdur"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: false
     warn_if: true                      # disk dolunca SUNUCU KAPANIR
     description: "false (varsayılan): yazılmaz. true: auditd.conf'a disk_full_action = halt ve disk_error_action = halt yazılır (CIS 6.2.2): audit diski dolunca ya da hata verince sunucu DURDURULUR, konsolsuz/uzaktan yönetilen sunucuda geri gelmez. Kapatınca yazılan değerler GERİ ALINMAZ (eski değerler tutulmaz); geri almak için snapshot ya da elle düzeltme gerekir. Önce snapshot alın"
   - name: hardening_auditd_backlog_limit
     group: Denetim
+    label: "Bekleyen kayıt sınırı"
+    card: denetim
+    section: "Denetim kaydı"
     type: int
     default: 0
     min: 0
@@ -834,17 +960,26 @@ vars:
     description: "0 (varsayılan): dokunulmaz. >0 (önerilen 8192): GRUB_CMDLINE_LINUX'a audit_backlog_limit=N yazılır ve update-grub çalışır (CIS 6.2.1). Etkisi YENİDEN BAŞLATMADAN sonra başlar ve geri alma güvenlik ağı kapsamında DEĞİLDİR; /etc/default/grub yoksa (Raspberry Pi, LXC) dokunulmaz. hardening_auditd_immutable (-e 2) ile etkileşim: kural kilitliyken (-e 2) GRUB satırı yine yazılır ama çalışan çekirdeğe uygulanmaz (yalnızca yeniden başlatma sonrası); kural yükleme zaten atlanır ve uyarı verilir. Önce snapshot alın"
   - name: hardening_auditd_immutable
     group: Denetim
+    label: "Kuralları yeniden başlatmaya kadar kilitle"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: false
     warn_if: true                      # -e 2: yeniden başlatmaya kadar audit kuralları değiştirilemez
     description: "false (varsayılan): yazılmaz. true: /etc/audit/rules.d/99-hardening-finalize.rules ile -e 2 yazılır (CIS 6.2.3): yeniden başlatmaya kadar audit kuralları DEĞİŞTİRİLEMEZ; sonraki koşular kuralları yükleyemez (atlanır ve uyarılır). Kapatınca dosya silinir ama kilit yeniden başlatmaya kadar sürer. Önce snapshot alın"
   - name: hardening_aide_audit_tools
     group: Denetim
+    label: "Denetim araçlarını da izle"
+    card: denetim
+    section: "Dosya takibi (AIDE)"
     type: bool
     default: false
     description: "false (varsayılan): yazılmaz. true: audit araçları (auditctl, auditd, ausearch, aureport, autrace, augenrules) AIDE'de sha512 özet ve öznitelik denetimiyle izlenir (CIS 6.3.3, Level 2). AIDE veritabanı bu kuraldan önce üretildiyse aide --update gerekir; araçlar paketle güncellenince günlük kontrol 'değişti' der (beklenen)"
   - name: hardening_ssh_max_sessions
     group: SSH
+    label: "Bağlantı başına oturum sayısı"
+    card: ssh
+    section: "Oturum"
     type: int
     default: 4
     min: 1
@@ -856,50 +991,71 @@ vars:
     default: 3
     min: 1
     max: 10
-    description: "sshd MaxAuthTries (1-10; CIS en çok 4 ister). Eskiden sabit 3'tü; varsayılan aynı, davranış değişmez."
+    description: "sshd MaxAuthTries (1-10; CIS en çok 4 ister)."
   - name: hardening_ssh_login_grace_time
     group: SSH
+    label: "Giriş için tanınan süre (saniye)"
+    card: ssh
+    section: "Oturum"
     type: int
     default: 60
     min: 1
     max: 600
-    description: "sshd LoginGraceTime (saniye, 1-600; 0 = sınırsız kabul edilmez). Eskiden sabit 60'tı; varsayılan aynı, davranış değişmez."
+    description: "sshd LoginGraceTime (saniye, 1-600; 0 = sınırsız kabul edilmez)."
   - name: hardening_ssh_log_level
     group: SSH
+    label: "SSH günlük ayrıntısı"
+    card: ssh
+    section: "Kayıt"
     type: string
     default: VERBOSE
-    description: "sshd LogLevel: QUIET | FATAL | ERROR | INFO | VERBOSE (varsayılan, CIS INFO ya da VERBOSE ister). DEBUG* kabul edilmez (hassas bilgi yazar). Eskiden sabit VERBOSE'tu; QUIET/FATAL/ERROR denetim izini azaltır."
+    description: "sshd LogLevel: QUIET | FATAL | ERROR | INFO | VERBOSE (varsayılan, CIS INFO ya da VERBOSE ister). DEBUG* kabul edilmez (hassas bilgi yazar). QUIET/FATAL/ERROR denetim izini azaltır."
   - name: hardening_ssh_max_startups
     group: SSH
+    label: "Aynı anda giriş bekleyen bağlantı"
+    card: ssh
+    section: "Oturum"
     type: string
     default: "10:30:60"
-    description: "sshd MaxStartups: 'başla' ya da 'başla:oran:tam' (örn. 10:30:60, varsayılan). Kimlik doğrulanmamış eşzamanlı bağlantıları sınırlar. Eskiden sabit 10:30:60'tı; varsayılan aynı."
+    description: "sshd MaxStartups: 'başla' ya da 'başla:oran:tam' (örn. 10:30:60, varsayılan). Kimlik doğrulanmamış eşzamanlı bağlantıları sınırlar."
   - name: hardening_ssh_client_alive_interval
     group: SSH
+    label: "Boşta bağlantı denetimi (saniye)"
+    card: ssh
+    section: "Oturum"
     type: int
     default: 300
     min: 0
     max: 3600
-    description: "sshd ClientAliveInterval (saniye, 0-3600). 0 = canlılık denetimi KAPALI (boşta kopan bağlantılar düşmez, CIS boşta oturum kapatma isteğini zayıflatır). Küçültmek sshpocket oturumlarını erken koparabilir. Eskiden sabit 300'dü; varsayılan aynı."
+    description: "sshd ClientAliveInterval (saniye, 0-3600). 0 = canlılık denetimi KAPALI (boşta kopan bağlantılar düşmez, CIS boşta oturum kapatma isteğini zayıflatır). Küçültmek sshpocket oturumlarını erken koparabilir."
   - name: hardening_ssh_client_alive_count_max
     group: SSH
+    label: "Kaç cevapsız denetimde kopar"
+    card: ssh
+    section: "Oturum"
     type: int
     default: 2
     min: 0
     max: 10
-    description: "sshd ClientAliveCountMax (0-10): cevapsız canlılık denetimi sayısı; bağlantı ClientAliveInterval x bu değer saniye sonra kapanır. Eskiden sabit 2'ydi; varsayılan aynı."
+    description: "sshd ClientAliveCountMax (0-10): cevapsız canlılık denetimi sayısı; bağlantı ClientAliveInterval x bu değer saniye sonra kapanır."
   - name: hardening_ssh_x11_forwarding
     group: SSH
+    label: "X11 (ekran) yönlendirme"
+    card: ssh
+    section: "Yönlendirme"
     type: bool
     default: false
     warn_if: true                      # true = X11 yönlendirme AÇIK (sertleştirmeyi zayıflatır)
-    description: "false (varsayılan): sshd X11Forwarding no. true: yes (X11 yönlendirme açılır; sertleştirmeyi zayıflatır). Eskiden sabit no'ydu."
+    description: "false (varsayılan): sshd X11Forwarding no. true: yes (X11 yönlendirme açılır; sertleştirmeyi zayıflatır)."
   - name: hardening_ssh_agent_forwarding
     group: SSH
+    label: "SSH ajanı yönlendirme"
+    card: ssh
+    section: "Yönlendirme"
     type: bool
     default: false
     warn_if: true                      # true = ssh-agent yönlendirme AÇIK
-    description: "false (varsayılan): sshd AllowAgentForwarding no. true: yes (ele geçirilen sunucu üzerinden ssh-agent kötüye kullanılabilir). Eskiden sabit no'ydu."
+    description: "false (varsayılan): sshd AllowAgentForwarding no. true: yes (ele geçirilen sunucu üzerinden ssh-agent kötüye kullanılabilir)."
   - name: hardening_ufw_outgoing_deny
     group: Güvenlik duvarı
     type: bool
@@ -908,6 +1064,9 @@ vars:
     description: "false (varsayılan): giden trafik serbest. true: ufw giden trafik varsayılanı DROP olur (CIS 4.1.4, Level 2); yalnızca hardening_ufw_outgoing_allow listesi (varsayılan 53, 123/udp, 80/tcp, 443/tcp: DNS, NTP, apt) geçer. Listede olmayan YENİ giden bağlantılar (e-posta, harici API, ek portlar) kesilir; gelen bağlantıların yanıtları ve SSH oturumunuz etkilenmez. Kapatınca varsayılan tekrar 'allow' olur ama eklenen 'ALLOW OUT' kuralları kalır (zararsız). Önce snapshot alın"
   - name: hardening_restrict_compilers
     group: Çekirdek
+    label: "Derleyicileri yalnız root kullansın"
+    card: cekirdek
+    section: "Süreçler"
     type: bool
     default: false
     warn_if: true                      # root olmayan kullanıcılar derleme yapamaz; izinler geri alınmaz
@@ -926,6 +1085,9 @@ vars:
   - name: hardening_fail2ban_pve_web
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Web girişini fail2ban ile koru"
+    card: proxmox
+    section: "Web arayüzü"
     type: bool
     default: false
     warn_if: true                      # yönetici yanlış parolayı üst üste girerse web arayüzünden banlanır
@@ -933,29 +1095,44 @@ vars:
   - name: hardening_pve_pveproxy_allow_from
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Web sunucusuna izinli ağlar (pveproxy)"
+    card: proxmox
+    section: "Web arayüzü"
     type: list[cidr]
     default: []
     description: "Boş (varsayılan): hiçbir şey yazılmaz (daha önce yazılmış blok varsa kaldırılır). Dolu (yalnızca hardening_platform=proxmox-host): /etc/default/pveproxy'ye DENY_FROM=\"all\", ALLOW_FROM=<liste + yerel döngü>, POLICY=\"allow\" yazılır; yalnızca bu IP/CIDR'ler 8006'ya bağlanabilir. pve-firewall'dan BAĞIMSIZ bir savunmadır (firewall kapalı/bozuk olsa bile uygular). Kontrol makinesinin adresi listede olmalıdır, değilse hiçbir şey yazılmaz; kullanıcının kendi ALLOW_FROM/DENY_FROM/POLICY satırları varsa dokunulmaz. Yazdıktan sonra pveproxy yeniden başlatılır ve kontrol makinesinden 8006 doğrulanır; doğrulanamazsa dosya eski haline döner. Ters vekil (reverse proxy) kullanıyorsanız vekilin IP'sini de yazın. Gerçek Proxmox VE 9'da (tek düğüm, boş VM) doğrulandı: blok beklenen biçimde, ::1/128 kabul edildi, listede olmayan adres reddedildi, kontrol makinesi çıkarılınca rol yazmadan durdu; misafirli Proxmox denenmedi. Liste boşaltılınca blok tek başınaysa dosya silinir. Önce snapshot alın"
   - name: hardening_postfix_banner
     group: Paketler
+    label: "Posta sunucusunun sürümünü gizle"
+    card: paketler
+    section: "Diğer"
     type: bool
     default: true
     description: "true (varsayılan): postfix kuruluysa SMTP banner'ı `$myhostname ESMTP` yapılır (Lynis MAIL-8818: banner yazılım/işletim sistemi adını sızdırmasın) ve postfix yeniden yüklenir. Postfix kurulu değilse (Ubuntu'da MTA dma ile değişir) hiçbir şey yapılmaz; Proxmox VE'de postfix kalır, uyarı oradan gelir. Yalnızca banner metnini değiştirir. false: dokunulmaz (eski banner geri yazılmaz)"
   - name: hardening_pve_keep_banner
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Uyarı yazısı Proxmox açılışında korunsun"
+    card: proxmox
+    section: "Diğer"
     type: bool
     default: true
     description: "true (varsayılan, yalnızca hardening_platform=proxmox-host): Proxmox'un pvebanner.service'i her açılışta /etc/issue'yu yeniden yazıp yasal uyarıyı ezer (Lynis BANN-7126 her yeniden başlatmadan sonra geri gelir). systemd drop-in'i ile pvebanner'dan sonra /etc/issue.net'teki yasal uyarı /etc/issue'ya geri yazılır. pvebanner.service yoksa hiçbir şey yapılmaz. false: drop-in silinir (pvebanner /etc/issue'yu yine ezer). Konsol girişinde Proxmox'un adres satırı yerine yasal uyarı görünür"
   - name: hardening_pve_apt_hold
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Proxmox paketlerini sabit tut"
+    card: proxmox
+    section: "Paketler"
     type: bool
     default: false
     description: "false (varsayılan, yalnızca hardening_platform=proxmox-host): true iken hardening_pve_apt_hold_packages listesindeki KURULU Proxmox paketleri `apt-mark hold` ile tutulur; hardening_apt_upgrade=true bunları yükseltmez ve pve servisleri yeniden başlamaz. Proxmox'ta apt-get upgrade pve-manager, qemu-server, pve-container, pve-cluster, pve-firewall gibi paketleri de yükseltir (nested Proxmox'ta benzetim: 60 paket). Hold değişken false yapılınca KALKMAZ (apt-mark unhold). Gerçek Proxmox'ta hold ile apt-get upgrade DENENMEDİ."
   - name: hardening_pve_apt_hold_packages
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Sabit tutulacak paketler"
+    card: proxmox
+    section: "Paketler"
     type: list[string]
     default: [proxmox-ve, pve-manager, qemu-server, pve-container, pve-cluster, pve-firewall, pve-ha-manager, pve-qemu-kvm]
     description: "hardening_pve_apt_hold=true iken tutulacak paketler (kurulu olmayanlar atlanır). Varsayılan çekirdek pve bileşenleridir; çekirdek paketleri (proxmox-kernel-*) listede YOK, apt-get upgrade zaten yeni bağımlılık kuran çekirdek paketlerini yükseltmez."
@@ -973,6 +1150,9 @@ vars:
     type: bool
     default: true
     group: Çekirdek
+    label: "Kullanılmayan dosya sistemlerini kapat"
+    card: cekirdek
+    section: "Çekirdek"
     description: "Sunucu başına anahtar. true (varsayılan): kullanılmayan dosya sistemi modülleri (cramfs, freevxfs, hfs, hfsplus, jffs2, firewire-core; CIS 1.1.1.x) /etc/modprobe.d/60-hardening-filesystems.conf ile yüklenmez. false: dosya yazılmaz; daha önce yazılmış dosya SİLİNMEZ. Bu dosya sistemlerini bağlamanız gerekiyorsa false yapın"
   - name: hardening_unattended_upgrades
     type: bool
@@ -991,39 +1171,60 @@ vars:
     description: "Sunucu başına anahtar. true (varsayılan): journald kalıcı ve sıkıştırılmış depolamaya alınır (/etc/systemd/journald.conf.d/60-hardening.conf; CIS 6.1.1.1.6) ve journald yeniden başlatılır. false: dosya yazılmaz; daha önce yazılmış dosya SİLİNMEZ. Günlükleri uzak sunucuya gönderip yerelde kalıcı tutmak istemiyorsanız false yapın"
   - name: hardening_proc_hidepid
     group: Çekirdek
+    label: "Başkalarının süreçlerini gizle"
+    card: cekirdek
+    section: "Süreçler"
     type: bool
     default: false
     warn_if: true                      # kullanıcılar başkalarının süreçlerini göremez; izleme araçları etkilenebilir
     description: "false (varsayılan): dokunulmaz. true: /proc hidepid=2 ile bağlanır (Lynis FILE-6344, +3 puan): root dışındaki kullanıcılar başkalarının süreçlerini GÖRMEZ. Süreçleri okuması gereken hizmetler için bir grup (varsayılan 'proc') açılır ve gid= ile bağlanır; systemd-logind bu gruba drop-in ile eklenir (CAP_SYS_PTRACE taşımaz). Root dışında çalışan izleme/denetim araçlarının kullanıcılarını hardening_proc_hidepid_users listesine yazın. Kalıcılık /etc/fstab satırıyla; kapatınca geri alınmaz (satırı silip mount -o remount,hidepid=0 /proc). Konteyner/LXC içinde /proc yeniden bağlanamazsa uyarır. Yeniden başlatma sonrası kalıcılık gerçek VM'de DENENMEDİ. Önce snapshot alın"
   - name: hardening_proc_hidepid_users
     group: Çekirdek
+    label: "Süreçleri görebilecek kullanıcılar"
+    card: cekirdek
+    section: "Süreçler"
     type: list[string]
     default: []
     description: "hardening_proc_hidepid=true iken 'proc' grubuna eklenecek kullanıcılar: root dışında çalışan ve tüm süreçleri görmesi gereken izleme/denetim araçlarının (örn. bir izleme ajanı) kullanıcıları. Boş (varsayılan): kimse eklenmez"
   - name: hardening_grub_password_hash
     group: Sistem
+    label: "GRUB parolasının özeti"
+    card: cekirdek
+    section: "Açılış (GRUB)"
     type: string
     default: ""
     description: "Boş (varsayılan): GRUB parolası KAPALI. Dolu: `grub-mkpasswd-pbkdf2` çıktısı (grub.pbkdf2.sha512.<tur>.<salt>.<özet>; düz parola KABUL EDİLMEZ). GRUB menüsünü düzenlemeyi (e) ve komut satırını (c) korur (CIS 1.4.1). Geri alma güvenlik ağı önyükleyiciyi KAPSAMAZ; gerçek GRUB açılışı DENENMEDİ (yalnızca gerçek grub-mkconfig çıktısı bir konteynerde doğrulandı): konsolla erişilebilen bir makinede deneyin. Doğrulama başarısızsa değişiklikler geri alınır. /etc/default/grub ya da /boot/grub yoksa (Raspberry Pi, LXC, systemd-boot) ve Proxmox'ta kök ZFS + UEFI ise (proxmox-boot-tool systemd-boot kullanır; sezgisel, DENENMEDİ) atlanır."
   - name: hardening_grub_superuser
     group: Sistem
+    label: "GRUB yönetici adı"
+    card: cekirdek
+    section: "Açılış (GRUB)"
     type: string
     default: grubadmin
     description: "GRUB süper kullanıcı adı (hardening_grub_password_hash doluyken; küçük harfle başlayan harf/rakam/_/-, en çok 32)."
   - name: hardening_grub_unrestricted_boot
     group: Sistem
+    label: "Normal açılış parolasız kalsın"
+    card: cekirdek
+    section: "Açılış (GRUB)"
     type: bool
     default: true
     warn_if: false                     # false = HER açılışta konsolda GRUB parolası istenir
     description: "true (varsayılan, yalnızca hardening_grub_password_hash doluyken): normal açılış parolasız kalır. Bunun için /etc/grub.d/10_linux CLASS satırına --unrestricted eklenir (paket yapılandırma dosyası; yama paket güncellemesinde kalır ama yeni sürümün değişikliklerini almaz) ve recovery girdileri KAPATILIR (GRUB_DISABLE_RECOVERY=true; aksi hâlde recovery parolasız kök kabuğu açardı). Advanced options alt menüsü, UEFI ayarları ve os-prober'ın bulduğu diğer işletim sistemleri kilitli kalır. false: yalnızca parola yazılır ve sunucu HER açılışta konsolda parola bekler (uzaktan yönetilen sunucu kendi kendine açılmaz)."
   - name: hardening_apt_upgrade_phased
     group: Paketler
+    label: "Kademeli Ubuntu güncellemelerini de hemen kur"
+    card: paketler
+    section: "Güncelleme"
     type: bool
     default: false
     warn_if: true                      # Ubuntu'nun kademeli dağıtım güvenlik önlemini atlar
     description: "false (varsayılan): Ubuntu'nun kademeli (phased) güncellemeleri yükseltilmez (apt'nin kendi davranışı; bu güncellemeler listede kalır ve Lynis PKGS-7392/PKGS-7394 puanını engelleyebilir). true (yalnızca hardening_apt_upgrade=true iken): bunlar da yükseltilir (APT::Get::Always-Include-Phased-Updates). Kademeli dağıtım kötü bir güncellemeyi az sayıda makineye ulaştırmak için bilerek yapılır; atlamak o korumadan vazgeçmektir. Önce snapshot alın"
   - name: hardening_apt_listbugs
     group: Paketler
+    label: "Bilinen hataları göster (apt-listbugs)"
+    card: paketler
+    section: "Yardımcı araçlar"
     type: bool
     default: false
     description: "false (varsayılan): kurulmaz. true (yalnızca Debian ailesi: Debian, Proxmox VE, Raspberry Pi OS; Ubuntu 26.04'te paket yok): apt-listbugs kurulur ve kancası `-y` ile yazılır, yani apt'yi ASLA bloklamaz (varsayılan kancası bugs.debian.org'a ulaşılamazsa apt'yi bloklar, ölçüldü). Her apt işleminde Debian hata veritabanını sorgular (ağ gerekir, hata satırları basabilir); Proxmox'un kendi paketleri veritabanında olmadığından yalnızca Debian paketlerinin kritik hatalarını gösterir. Kapatınca paket ve ayar kaldırılmaz"
@@ -1036,17 +1237,26 @@ vars:
   - name: hardening_pve_web_exclusive
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Web arayüzü yalnız bu ağlardan açılsın"
+    card: proxmox
+    section: "Web arayüzü"
     type: bool
     default: false
     warn_if: true                      # yönetim ağlarından 8006 KAPANIR
     description: "false (varsayılan). true: 8006 YALNIZCA hardening_pve_web_allow_from'dan açılır, yönetim ağlarından kapanır (SSH, ping ve ek portlar yönetim ağlarında kalır). Liste boşsa ya da kontrol makinesinin adresi listede değilse hiçbir şey yazılmaz (erişim doğrulaması 8006'yı kontrol makinesinden dener). Yanlış liste web arayüzünü keser (SSH açık kalır). Nasıl çalışır: Proxmox 8006, 3128 (SPICE), 5900-5999 (VNC) ve 22 portlarını `management` kümesine KENDİ yerleşik kurallarıyla açar ve o kümeye yerel ağı (local_network) hep ekler; bu yüzden 8006'yı yönetim ağından kapatmak için `management` kümesi ve `local_network` takma adı web listesine daraltılır, SSH/ping/ek portlar ayrı bir `admin` kümesine (yönetim ağları) bağlanır. Sonuç: web listesindeki ağlar yerleşik kurallar yüzünden 3128/VNC/SSH'a da (güvenlik duvarı düzeyinde) erişir; sshd kendi izin listesini ayrıca uygular. sshpocket 3.6.13 turunda eski sürüm (yalnızca 8006 kuralını daraltan) etkisiz bulundu; yeni küme ayrımı nested Proxmox VE 9'da elle denendi (listede olmayan aynı alt ağ istemcisinde 8006 ve 3128 kapandı, kontrol makinesi 8006=200) ama sshpocket'in gerçek apply akışıyla henüz DENENMEDİ. Önce snapshot alın"
   - name: hardening_motd_disable_scripts
     group: Sistem
+    label: "Kapatılacak karşılama betikleri"
+    card: sistem
+    section: "Giriş ekranı"
     type: list[string]
     default: []
     description: "Girişte gösterilen MOTD betiklerinden kapatılacaklar (CIS 1.6.4): /etc/update-motd.d içindeki dosya adları, örn. 00-header, 10-help-text, 50-motd-news. Varsayılan BOŞ = dokunulmaz. Kapatmak betiğin çalıştırma iznini kaldırır (silinmez); giriş mesajı değişir. Geri almak için listeden çıkarmak yetmez, izni elle iade edin (chmod 755). Sembolik bağlar atlanır"
   - name: hardening_password_inactive_days
     group: Hesaplar
+    label: "Süre dolunca kaç günde kilitlensin"
+    card: hesaplar
+    section: "Parola süresi"
     type: int
     default: 0
     min: 0
@@ -1054,6 +1264,9 @@ vars:
     description: "Parola süresi dolduktan sonra hesabın kilitleneceği gün (INACTIVE); 0 = kapalı (varsayılan). YENİ hesaplar için varsayılan yapılır, mevcutlara dokunulmaz (farklı olanlar uyarılır)"
   - name: hardening_pam_pwhistory_remember
     group: Hesaplar
+    label: "Hatırlanan eski parola sayısı"
+    card: hesaplar
+    section: "Parola geçmişi"
     type: int
     default: 0
     min: 0
@@ -1061,17 +1274,26 @@ vars:
     description: "Parola geçmişi (pam_pwhistory): 0 = kapalı (varsayılan); 1..400 = bu kadar eski parola hatırlanır ve yeniden kullanılamaz (CIS 24). Yalnızca parola DEĞİŞTİRMEYİ etkiler (giriş/sudo değil); parolayı betikle değiştiren otomasyon eski bir parolayı tekrar atayamaz. 0'a geri almak profili silmez"
   - name: hardening_pam_pwhistory_enforce_for_root
     group: Hesaplar
+    label: "Geçmiş kuralı root için de geçerli"
+    card: hesaplar
+    section: "Parola geçmişi"
     type: bool
     default: false
     description: "true: parola geçmişi kuralı root'un parola değişikliğine de uygulanır (yalnızca hardening_pam_pwhistory_remember > 0 iken etkili). Varsayılan false"
   - name: hardening_pam_faillock
     group: Hesaplar
+    label: "Yanlış parolada hesabı kilitle"
+    card: hesaplar
+    section: "Hesap kilitleme"
     type: bool
     default: false
     warn_if: true                      # true = pam_faillock kurulur: yanlış parola eşiği aşılınca hesap kilitlenir
     description: "true: hesap kilitleme (pam_faillock, CIS 5.3.3.1.x). deny kadar yanlış parola denemesinden sonra hesap unlock_time boyunca kilitlenir (sudo/su/konsol; SSH anahtar girişi etkilenmez). Her yanlış sudo parolası ve Ansible'ın yanlış become parolası sayılır (klasik sudo koşu başına 2 kayıt). Geri alma güvenlik ağı (hardening_rollback_enabled) AÇIK olmalı, yoksa rol durur. Varsayılan kapalı"
   - name: hardening_pam_faillock_deny
     group: Hesaplar
+    label: "Kaç yanlış denemede"
+    card: hesaplar
+    section: "Hesap kilitleme"
     type: int
     default: 5
     min: 1
@@ -1079,6 +1301,9 @@ vars:
     description: "Kilitlenmeden önce izin verilen başarısız deneme sayısı (CIS: 5 ya da daha az). Yalnızca hardening_pam_faillock=true iken etkili"
   - name: hardening_pam_faillock_unlock_time
     group: Hesaplar
+    label: "Kilit süresi (saniye)"
+    card: hesaplar
+    section: "Hesap kilitleme"
     type: int
     default: 900
     min: 0
@@ -1086,6 +1311,9 @@ vars:
     description: "Kilidin açılma süresi (saniye; CIS: 0 ya da en az 900). 0 = yönetici elle açana dek kilitli (faillock --user x --reset). Yalnızca hardening_pam_faillock=true iken etkili"
   - name: hardening_pam_faillock_fail_interval
     group: Hesaplar
+    label: "Denemelerin sayıldığı süre (saniye)"
+    card: hesaplar
+    section: "Hesap kilitleme"
     type: int
     default: 900
     min: 1
@@ -1093,6 +1321,9 @@ vars:
     description: "Başarısız denemelerin sayıldığı pencere (saniye; CIS: en çok 900). Yalnızca hardening_pam_faillock=true iken etkili"
   - name: hardening_pam_faillock_even_deny_root
     group: Hesaplar
+    label: "Root hesabı da kilitlensin"
+    card: hesaplar
+    section: "Hesap kilitleme"
     type: bool
     default: false
     warn_if: true                      # true = root hesabı da kilitlenir (konsolsuz sunucuda tehlikeli)
@@ -1104,6 +1335,9 @@ vars:
     description: "Platform: generic (varsayılan) | proxmox-host | raspberry-pi. Proxmox VE hostu generic ile sertleştirilemez (rol durur). proxmox-host yalnızca GERÇEKTEN Proxmox olan hostta kabul edilir; önizleme (--check) serbesttir, GERÇEK değişiklik için ayrıca hardening_pve_apply=true gerekir. Proxmox'ta MTA değişimi, ufw ve libpam-tmpdir hiçbir zaman (strict dışında) çalışmaz. raspberry-pi yalnızca GERÇEKTEN Raspberry Pi olan hostta kabul edilir ve yalnızca usb-storage engelini gevşetir (Pi USB diskten açılabilir); Pi donanımında DEĞİL, arm64 Debian konteynerinde denendi"
   - name: hardening_rpi_strict
     group: Sistem
+    label: "Raspberry Pi'de USB depolamayı da engelle"
+    card: sistem
+    section: "Diğer"
     type: bool
     default: false
     warn_if: true                      # true = Raspberry Pi'de de usb-storage engeli uygulanır (USB diskten açılan/USB depolama kullanan Pi'de erişimi keser)
@@ -1111,6 +1345,9 @@ vars:
   - name: hardening_pve_strict
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Genel sıkı kuralları burada da uygula"
+    card: proxmox
+    section: "Diğer"
     type: bool
     default: false
     warn_if: true                      # true = Proxmox'ta da /tmp+/dev/shm noexec ve usb-storage engeli uygulanır
@@ -1118,6 +1355,9 @@ vars:
   - name: hardening_aide_pve_excludes
     platforms: [proxmox-host]
     group: Proxmox
+    label: "AIDE'nin taramayacağı yollar"
+    card: proxmox
+    section: "Diğer"
     type: list[string]
     default: [/etc/pve, /var/lib/pve-cluster, /var/lib/rrdcached, /var/lib/lxcfs, /var/lib/vz, /var/lib/ceph]
     description: "Proxmox VE hostunda AIDE'nin taramayacağı yollar (pmxcfs, küme veritabanı, rrd, lxcfs, VM/ISO/yedek deposu, ceph). Yalnızca hardening_platform=proxmox-host iken uygulanır; DENENMEDİ"
@@ -1131,34 +1371,52 @@ vars:
   - name: hardening_pve_firewall_extra_ports
     platforms: [proxmox-host]
     group: Proxmox
+    label: "Yönetim ağlarına ek açık portlar"
+    card: proxmox
+    section: "Güvenlik duvarı"
     type: list[string]
     default: []
     description: "Proxmox güvenlik duvarında yönetim ağlarına ek açılacak portlar: \"443/tcp\", \"8000:8010/udp\". Varsayılan boş: rpcbind (111) güvenlik duvarı açılınca kapanır; Proxmox 8006, VNC (5900-5999), SPICE (3128), 22 ve taşıma portlarını yönetim ağlarına kendisi açar. Yalnızca hardening_pve_apply=true iken etkili"
   - name: hardening_ssh_permit_root_login
     group: SSH
+    label: "Root ile giriş"
+    card: ssh
+    section: "Kim girebilir"
     type: string
     default: "no"
     description: "sshd PermitRootLogin değeri: no (varsayılan, kök girişi tamamen kapalı) | prohibit-password (yalnızca anahtarla). Proxmox VE KÜMESİNDE düğümler arası işlemler kökten SSH ister: orada prohibit-password gerekir (preflight kümede no ile durur). Parola ile kök girişi hiçbir ayarla açılmaz"
   - name: hardening_log_file_permissions
     group: Sistem
+    label: "Günlük dosyalarının izinlerini sıkılaştır"
+    card: denetim
+    section: "Sistem günlüğü"
     type: bool
     default: false
     warn_if: true                      # true = /var/log dosyalarının grup/diğer izinleri kısılır
     description: "true: /var/log altındaki dosyalarda grup yazma ve diğer erişim kaldırılır (wtmp/btmp/lastlog/faillog ve journal hariç). adm grubunda olmayan okuyucular (izleme/log ajanları) bazı günlükleri okuyamaz. Varsayılan kapalı"
   - name: hardening_disable_apport
     group: Sistem
+    label: "Hata raporlayıcıyı (apport) kapat"
+    card: paketler
+    section: "Ubuntu servisleri"
     type: bool
     default: true
     # warn_if YOK: varsayılan zaten true; uyarı, kullanıcı hiçbir şeyi değiştirmediği hâlde her çalıştırmada onay isterdi (#74). Etki README 'Dikkat' ve known-issues'ta.
     description: "true: Ubuntu hata raporlayıcı apport kapatılır (enabled=0, servis durdurulup maskelenir; CIS 1.5.7). Çökme raporları toplanmaz. false: dokunulmaz"
   - name: hardening_disable_update_notifier_motd
     group: Sistem
+    label: "Girişteki güncelleme iletisini kapat"
+    card: paketler
+    section: "Ubuntu servisleri"
     type: bool
     default: true
     # warn_if YOK: varsayılan zaten true (bkz. hardening_disable_apport, #74).
     description: "true: update-notifier-motd zamanlayıcısı durdurulup maskelenir (CIS 1.6.12); oturum açılışındaki güncelleme iletisi yenilenmez. false: dokunulmaz"
   - name: hardening_suid_report
     group: Denetim
+    label: "SUID/SGID dosya raporu"
+    card: denetim
+    section: "Raporlar"
     type: bool
     default: true
     warn_if: false                     # false = SUID/SGID özeti yazdırılmaz
@@ -1177,23 +1435,35 @@ vars:
     description: "true: /etc/sudoers.d/60-hardening yazılır (use_pty, logfile, timestamp_timeout=15; visudo ile doğrulanır). use_pty, arka plana atılan sudo süreçlerinin oturum kapanınca takılmasına yol açabilir. false: rol hiçbir şey yapmaz"
   - name: hardening_kernel_disable_ipv6_ra
     group: Çekirdek
+    label: "IPv6 yönlendirici duyurularını yok say"
+    card: cekirdek
+    section: "Çekirdek"
     type: bool
     default: false
     warn_if: true                      # true = IPv6 yönlendirici duyurularını (RA) kabul etmez
     description: "true: IPv6 yönlendirici duyurularını (accept_ra = 0) kapatır (CIS 3.3.2, accept_ra). IPv6 adresini/yolunu yalnızca RA'dan alan sunucu IPv6 bağlantısını KAYBEDER"
   - name: hardening_ufw_routed_deny
     group: Güvenlik duvarı
+    label: "Yönlendirilen trafiği engelle"
+    card: duvar
+    section: "Trafik"
     type: bool
     default: true
     warn_if: false                     # false = ufw'nin routed ilkesine dokunulmaz
     description: "true: yönlendirilen (forward) trafik için ufw varsayılanı deny (CIS 4.1.5; Ubuntu'da zaten böyledir). false: dokunulmaz; ufw ile yönlendirme/NAT yapan ve bunu ACCEPT bırakmış sunucular için"
   - name: hardening_auditd_restart_services
     group: Denetim
+    label: "Kural yüklenince yeniden başlatılacak servisler"
+    card: denetim
+    section: "Denetim kaydı"
     type: list[string]
     default: []
     description: "Kurallar yüklendikten sonra yeniden başlatılacak servisler (auditd'den önce başlayanlar yeniden başlatılana kadar denetlenmez). Boş = hiçbiri. Servis kesintisi yaratır; ssh/sshd yazılamaz (rol reddeder)"
   - name: hardening_auditd_grub_audit
     group: Denetim
+    label: "Denetimi açılıştan başlat"
+    card: denetim
+    section: "Denetim kaydı"
     type: bool
     default: false
     warn_if: true                      # true = GRUB'a audit=1 yazar, yeniden başlatma gerekir, geri alma kapsamında değil
@@ -1206,6 +1476,9 @@ vars:
     description: "false: sunucu erişim kaybında kendini geri ALMAZ; yalnızca ne yaptığınızı biliyorsanız"
   - name: hardening_rollback_timeout
     group: Geri alma
+    label: "Kendini geri alma süresi (saniye)"
+    card: sistem
+    section: "Geri alma"
     type: int
     default: 300
     min: 30
@@ -1228,6 +1501,9 @@ vars:
     description: "Alan anahtarı. true (varsayılan): çekirdek rolü çalışır (sysctl, kullanılmayan ağ protokolü ve dosya sistemi modülleri, isteğe bağlı core dump ve IPv6 RA). false: rol hiç çalışmaz; daha önce yazılmış dosya ve ayarlar SİLİNMEZ, geri alınmaz. Tek tek kapatmak için hardening_sysctl_hardening, hardening_disable_network_protocols, hardening_disable_filesystem_modules"
   - name: hardening_apparmor_enabled
     group: Alanlar
+    label: "AppArmor yönetilsin"
+    card: cekirdek
+    section: "AppArmor"
     type: bool
     default: true
     description: "Alan anahtarı. true (varsayılan): AppArmor rolü çalışır (durum raporu, isteğe bağlı enforce). false: rol hiç çalışmaz; daha önce yazılmış dosya ve ayarlar SİLİNMEZ, geri alınmaz. Enforce kipi kapatılınca geri alınmaz"
@@ -1238,6 +1514,9 @@ vars:
     description: "Alan anahtarı. true (varsayılan): auditd kurulur ve denetim kuralları yüklenir. false: rol hiç çalışmaz; daha önce yazılmış dosya ve ayarlar SİLİNMEZ, geri alınmaz. Kurulu auditd ve yüklü kurallar olduğu gibi çalışmaya devam eder"
   - name: hardening_fail2ban_enabled
     group: Alanlar
+    label: "fail2ban kurulsun ve yönetilsin"
+    card: saldiri
+    section: "Genel"
     type: bool
     default: true
     description: "Alan anahtarı. true (varsayılan): fail2ban kurulur ve sshd jail'i yazılır. false: rol hiç çalışmaz; daha önce yazılmış dosya ve ayarlar SİLİNMEZ, geri alınmaz. Kurulu fail2ban ve jail dosyaları çalışmaya devam eder"
@@ -1261,6 +1540,9 @@ vars:
   - name: hardening_pve_pveproxy_enabled
     platforms: [proxmox-host]
     group: Proxmox
+    label: "pveproxy sınırı yönetilsin"
+    card: proxmox
+    section: "Web arayüzü"
     type: bool
     default: true
     description: "Alan anahtarı. true (varsayılan): (yalnızca hardening_platform=proxmox-host) hardening_pve_pveproxy_allow_from ile web arayüzü (8006) erişim sınırı yönetilir (liste boşsa zaten hiçbir şey yazılmaz). false: rol hiç çalışmaz; yazılmış /etc/default/pveproxy bloğu SİLİNMEZ, pveproxy yeniden başlatılmaz"
@@ -1284,6 +1566,9 @@ vars:
   - name: hardening_access2fa_rollback_timeout
     platforms: [generic]
     group: Erişim koruması
+    label: "Onay için tanınan süre (saniye)"
+    card: erisim_koruma
+    section: "Zamanlama"
     type: int
     default: 600
     min: 120
@@ -1299,6 +1584,9 @@ vars:
   - name: hardening_access2fa_knock_open_seconds
     platforms: [generic]
     group: Erişim koruması
+    label: "Vuruştan sonra kapının açık kalma süresi (saniye)"
+    card: erisim_koruma
+    section: "Port knocking"
     type: int
     default: 30
     min: 10
@@ -1307,6 +1595,9 @@ vars:
   - name: hardening_access2fa_interface
     platforms: [generic]
     group: Erişim koruması
+    label: "Dinlenecek ağ arayüzü"
+    card: erisim_koruma
+    section: "Port knocking"
     type: string
     default: ""
     description: "Vuruşların dinleneceği ağ arayüzü (ör. eth0). Boş (önerilen): bağlanılan sunucu adresinin arayüzü"
@@ -1332,7 +1623,8 @@ setting_cards:
         - { key: totp, label: "İki adımlı giriş" }
         - { key: knock, label: "Port knocking" }
         - { key: pending, label: "Onay bekliyor", ok: "no" }
-  # Konu kartları: menüdeki değişkenlerin en çok kullanılanları; kalanı Değişkenler ekranındadır. Hepsi `apply` ile, birlikte uygulanır.
+  # Konu kartları: `settings` pencerenin üstündeki temel ayarlardır; geri kalan değişkenler `vars[].card` ile aynı pencerenin "Gelişmiş" bölümünde durur.
+  # Hepsi `apply` ile, birlikte uygulanır. Kartsız değişkenler (eylemin kendi doldurduğu alanlar, kaldırma listesi, platform, hardening_ssh_kbdinteractive) test_kart_yerleri.py'de.
   - id: ssh
     label: "SSH girişi"
     icon: "🔑"
@@ -1365,6 +1657,14 @@ setting_cards:
     label: "Docker güvenliği"
     icon: "🐳"
     description: "Docker kurulu değilse atlanır."
+  - id: sistem
+    label: "Sistem ve geri alma"
+    icon: "🖥️"
+    description: "Saat, giriş yazısı, dosya izinleri ve sorun çıkarsa kendini geri alma."
+  - id: proxmox
+    label: "Proxmox"
+    icon: "🏢"
+    description: "Yalnız Proxmox sunucusunda: web arayüzü, paketler ve güvenlik duvarı."
 settings:
   - id: totp
     card: erisim_koruma
@@ -1390,6 +1690,12 @@ settings:
       action: access2fa_status
       key: knock
   # Konu kartlarının ayarları. `state` yok: paket bu değerleri sunucudan okumaz. hardening_ssh_kbdinteractive BİLEREK yok (iki adımlı giriş kendi kartından kurulur).
+  - id: ssh_acik
+    card: ssh
+    label: "SSH ayarları yönetilsin"
+    var: hardening_ssh_enabled
+    description: "Kapalıyken bu karttaki değerler sunucuya yazılmaz; daha önce yazılmış olanlar silinmez."
+    apply_via: [apply]
   - id: ssh_ag
     card: ssh
     label: "İzinli ağlar"
@@ -1433,6 +1739,12 @@ settings:
     label: "Bağlantı başına giriş denemesi"
     var: hardening_ssh_max_auth_tries
     description: "1-10. CIS en çok 4 ister."
+    apply_via: [apply]
+  - id: duvar_acik
+    card: duvar
+    label: "Güvenlik duvarı yönetilsin"
+    var: hardening_ufw_enabled
+    description: "Kapalıyken ufw'ye dokunulmaz; daha önce yazılmış kurallar yerinde kalır."
     apply_via: [apply]
   - id: duvar_port
     card: duvar
@@ -1516,6 +1828,18 @@ settings:
     var: hardening_remove_legacy_clients
     description: "Şifresiz eski istemciler kaldırılır."
     apply_via: [apply]
+  - id: hesap_acik
+    card: hesaplar
+    label: "Parola kuralları yönetilsin"
+    var: hardening_auth_enabled
+    description: "Kapalıyken parola uzunluğu, süresi ve geçmişi ayarlanmaz; daha önce yazılmış olanlar silinmez."
+    apply_via: [apply]
+  - id: sudo_acik
+    card: hesaplar
+    label: "sudo ayarları yönetilsin"
+    var: hardening_sudo_enabled
+    description: "Kapalıyken sudo için ayar dosyası yazılmaz."
+    apply_via: [apply]
   - id: parola_uzunluk
     card: hesaplar
     label: "En kısa parola"
@@ -1545,6 +1869,12 @@ settings:
     label: "Boşta kalan oturumu kapat (saniye)"
     var: hardening_shell_timeout_seconds
     description: "0: kapalı. Açıkken boşta kalan kabuk oturumu kapanır."
+    apply_via: [apply]
+  - id: cekirdek_acik
+    card: cekirdek
+    label: "Çekirdek ayarları yönetilsin"
+    var: hardening_kernel_enabled
+    description: "Kapalıyken çekirdek ayarları ve modül engelleri yazılmaz; daha önce yazılmış olanlar silinmez."
     apply_via: [apply]
   - id: cekirdek_sysctl
     card: cekirdek
@@ -1581,6 +1911,18 @@ settings:
     label: "AppArmor'u zorunlu kipe al"
     var: hardening_apparmor_enforce
     description: "Profili eksik bir uygulama çalışmayabilir."
+    apply_via: [apply]
+  - id: auditd_acik
+    card: denetim
+    label: "Denetim kaydı tutulsun (auditd)"
+    var: hardening_auditd_enabled
+    description: "Kapalıyken auditd kurulmaz; kuruluysa olduğu gibi kalır."
+    apply_via: [apply]
+  - id: aide_acik
+    card: denetim
+    label: "Dosya takibi yapılsın (AIDE)"
+    var: hardening_aide_enabled
+    description: "Kapalıyken AIDE kurulmaz; kuruluysa olduğu gibi kalır."
     apply_via: [apply]
   - id: denetim_l2
     card: denetim
@@ -1631,4 +1973,42 @@ settings:
     description: "Kapalıyken ayarlar bir sonraki yeniden başlatmada geçerli olur."
     risk: [restarts-service]
     risk_note: "Konteynerler durabilir."
+    apply_via: [apply]
+  - id: geri_alma
+    card: sistem
+    label: "Kendini geri alma açık"
+    var: hardening_rollback_enabled
+    description: "Uygulamadan sonra yeni bağlantı açılamazsa sunucu önceki hâline döner. Kapatmayın."
+    risk: [access-loss]
+    risk_note: "Kapalıyken yanlış bir ayar sizi dışarıda bırakırsa sunucu kendini düzeltmez."
+    apply_via: [apply]
+  - id: sistem_acik
+    card: sistem
+    label: "Temel sistem ayarları yönetilsin"
+    var: hardening_base_enabled
+    description: "Güncelleme, günlük, giriş yazısı ve geçici klasör ayarlarının hepsini kapsar."
+    apply_via: [apply]
+  - id: dosya_acik
+    card: sistem
+    label: "Sistem dosyalarının izinleri sıkılaştırılsın"
+    var: hardening_files_enabled
+    description: "Parola, SSH ve cron dosyalarındaki fazla izinler kaldırılır; izin eklenmez."
+    apply_via: [apply]
+  - id: uyari_yazisi
+    card: sistem
+    label: "Girişte yasal uyarı yazısı"
+    var: hardening_legal_banner
+    description: "SSH ve konsol girişinde yetkisiz erişim uyarısı gösterilir."
+    apply_via: [apply]
+  - id: pve_izin
+    card: proxmox
+    label: "Proxmox sunucusunda değişikliğe izin ver"
+    var: hardening_pve_apply
+    description: "Kapalıyken Proxmox sunucusunda yalnız önizleme yapılır."
+    apply_via: [apply]
+  - id: pve_web_ag
+    card: proxmox
+    label: "Web arayüzüne ek izinli ağlar"
+    var: hardening_pve_web_allow_from
+    description: "8006 portuna yönetim ağlarından ayrıca buradan da ulaşılır. Boş: yalnız yönetim ağları."
     apply_via: [apply]

@@ -21,7 +21,7 @@ topic = [s for s in m["settings"] if s["card"] != "erisim_koruma"]
 by_var = {s["var"]: s for s in m["settings"]}
 known = {v["name"] for v in m["vars"]}
 
-check("sinirlar: en cok 40 ayar, 10 kart", len(m["settings"]) <= 40 and len(cards) <= 10, (len(m["settings"]), len(cards)))
+check("sinirlar: en cok 60 ayar, 12 kart", len(m["settings"]) <= 60 and len(cards) <= 12, (len(m["settings"]), len(cards)))
 check("her kartin simgesi var", all(c.get("icon") for c in m["setting_cards"]))
 # saldırı engelleme kendi dar eylemiyle uygulanır (SSH ve duvara dokunmaz); diğer konular paketin tamamıyla
 check("her konu ayari yalniz kendi eylemiyle uygulanir", all(s["apply_via"] == (["fail2ban_apply"] if s["card"] == "saldiri" else ["apply"]) for s in topic))
