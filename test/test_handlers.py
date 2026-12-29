@@ -55,11 +55,18 @@ for role in sorted((ROOT / "roles").glob("hardening_*")):
     tasks = yaml.safe_load(tasks_file.read_text(encoding="utf-8")) or []
     if not any(t.get("notify") is not None for t in walk(tasks)):
         continue
-    if tasks[-1].get("ansible.builtin.meta") == "flush_handlers" and "when" not in tasks[-1]:
-        print(f"  ok   {role.name}: son görev flush_handlers")
+    # flush'tan sonra yalnız denetim görevi gelebilir: bildirim yapan (include edilen dosyalar dahil) görev kalmamalı
+    flush = max((i for i, t in enumerate(tasks) if t.get("ansible.builtin.meta") == "flush_handlers" and "when" not in t), default=-1)
+    late = []
+    for t in walk(tasks[flush + 1:]):
+        inc = t.get("ansible.builtin.include_tasks")
+        late += [t] if t.get("notify") is not None else []
+        late += [x for x in walk(yaml.safe_load((role / "tasks" / inc).read_text(encoding="utf-8"))) if x.get("notify") is not None] if isinstance(inc, str) else []
+    if flush >= 0 and not late:
+        print(f"  ok   {role.name}: bildirimlerden sonra flush_handlers")
     else:
         fails += 1
-        print(f"  FAIL {role.name}: notify kullanıyor ama son görevi koşulsuz 'meta: flush_handlers' değil")
+        print(f"  FAIL {role.name}: notify kullanıyor ama son bildirimden sonra koşulsuz 'meta: flush_handlers' yok")
 
 if total_notify == 0:
     fails += 1

@@ -1,8 +1,15 @@
 # Ansible tarafından yönetilir
 [DEFAULT]
 ignoreip = {{ hardening_fail2ban_ignoreip | hardening_ignoreip_effective }}
-bantime = {{ hardening_fail2ban_bantime }}
-maxretry = {{ hardening_fail2ban_maxretry }}
+bantime = {{ hardening_fail2ban_chosen.bantime }}
+maxretry = {{ hardening_fail2ban_chosen.maxretry }}
+{% if hardening_fail2ban_chosen.findtime is defined %}
+findtime = {{ hardening_fail2ban_chosen.findtime }}
+{% endif %}
+{% if hardening_fail2ban_chosen.increment | default(false) %}
+bantime.increment = true
+bantime.maxtime = {{ hardening_fail2ban_chosen.maxtime }}
+{% endif %}
 
 [sshd]
 enabled = true

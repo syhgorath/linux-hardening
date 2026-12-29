@@ -171,6 +171,7 @@ PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # adı "summary" içerenler
 | `test_cis_group1.py` | apport ve `update-notifier-motd` kapatma (olmayan birime dokunulmaz, kendi değişkeniyle kapanır, `lineinfile` idempotent) ve SUID/SGID özetinin salt okunur kalması |
 | `test_files_role.py` | dosya izinleri gerçek `ansible-playbook` ile geçici ağaçta: yalnızca sıkılaşır (0600 gevşemez), olmayan dosya oluşturulmaz, sembolik bağ izlenmez, `--check` değiştirmez, ikinci koşu `changed=0` |
 | `test_sudo_role.py` | sudoers drop-in: `visudo -cf` ile doğrulanır (üretilen içerik gerçek `visudo` ile), `become` denemesi, başarısızlıkta temizlik, `NOPASSWD` yok |
+| `test_fail2ban_profil.py` | fail2ban sıkılık düzeyleri, servis jail'leri (olmayan servis atlanır), sahte `fail2ban-client` ile durum okuma ve engel kaldırma |
 | `test_logs.py` | Sunucu logları özeti: sahte `journalctl`/`systemctl` ile toplama, sudo argümanlarının ve ad olmayan değerlerin aktarılmaması, rolün yazdığı dosya ve izinleri |
 | `test_cis_quickwins.py` | CIS kolay kazançlar: modül listeleri, ufw `routed` ilkesi, `audit=1` (gerçek `replace` modülüyle, idempotent), ssh yeniden başlatma yasağı, riskli seçeneklerin varsayılanı kapalı |
 | `test_time_report.py` | zaman raporu kararı (gerçek `chronyc -c sources` biçimiyle): sağlıklı, bayat/kayık saat, servis kapalı, kaynak yok, eşik, bozuk satır |

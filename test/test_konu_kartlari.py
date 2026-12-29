@@ -23,7 +23,8 @@ known = {v["name"] for v in m["vars"]}
 
 check("sinirlar: en cok 40 ayar, 10 kart", len(m["settings"]) <= 40 and len(cards) <= 10, (len(m["settings"]), len(cards)))
 check("her kartin simgesi var", all(c.get("icon") for c in m["setting_cards"]))
-check("her konu ayari yalniz apply ile uygulanir", all(s["apply_via"] == ["apply"] for s in topic))
+# saldırı engelleme kendi dar eylemiyle uygulanır (SSH ve duvara dokunmaz); diğer konular paketin tamamıyla
+check("her konu ayari yalniz kendi eylemiyle uygulanir", all(s["apply_via"] == (["fail2ban_apply"] if s["card"] == "saldiri" else ["apply"]) for s in topic))
 a = m["actions"]["apply"]
 check("apply onizlemeden sonra hep sorar", a.get("ask_after_preview") is True and a["confirm"] == "yes-no" and a["requires"] == ["preview"])
 check("degiskenler tanimli ve bir kez", all(s["var"] in known for s in topic) and len(by_var) == len(m["settings"]))

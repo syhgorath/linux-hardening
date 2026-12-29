@@ -1,0 +1,40 @@
+# Süzgeci okunamayan jail'i fail2ban sessizce atlar ve açılır: yalnız "çalışıyor" demek yetmez, istenen her jail listede aranır.
+- name: Check fail2ban and fall back to sshd only
+  vars:
+    wanted: "{{ ['sshd'] + (hardening_fail2ban_present | map('extract', hardening_fail2ban_known_services, 'jails') | flatten) }}"
+  block:
+    - name: Ask fail2ban for the running jails
+      ansible.builtin.command: fail2ban-client status
+      register: hardening_fail2ban_ping
+      changed_when: false
+      retries: 10
+      delay: 1
+      until: hardening_fail2ban_ping.rc == 0 and wanted | difference(hardening_fail2ban_ping.stdout | regex_findall('[A-Za-z0-9_.-]+')) | length == 0
+  rescue:
+    - name: Remove the service jails
+      ansible.builtin.file:
+        path: "/etc/fail2ban/jail.d/linux-hardening-{{ item }}.local"
+        state: absent
+      loop: "{{ hardening_fail2ban_known_services | list }}"
+
+    - name: Start fail2ban again without the service jails
+      ansible.builtin.systemd:
+        name: fail2ban
+        state: restarted
+      failed_when: false
+
+    - name: Ask fail2ban again
+      ansible.builtin.command: fail2ban-client status sshd
+      register: hardening_fail2ban_again
+      changed_when: false
+      retries: 10
+      delay: 1
+      until: hardening_fail2ban_again.rc == 0
+      failed_when: false
+
+    - name: Stop after the failed fail2ban start
+      ansible.builtin.fail:
+        msg: >-
+          fail2ban yeni ayarla açılmadı ya da seçilen servislerden biri çalışmadı ({{ hardening_fail2ban_present | join(', ') }}); servis jail'leri silindi.
+          {{ 'SSH koruması yeniden çalışıyor.' if hardening_fail2ban_again.rc == 0 else 'fail2ban HÂLÂ ÇALIŞMIYOR, SSH denemeleri engellenmiyor.' }}
+          Ayrıntı: `fail2ban-client -t` ve `journalctl -u fail2ban`.

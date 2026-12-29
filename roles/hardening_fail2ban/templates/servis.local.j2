@@ -1,0 +1,20 @@
+# Ansible tarafından yönetilir (hardening_fail2ban_services). [DEFAULT] değerleri (ignoreip, bantime, maxretry) sshd.local içindedir.
+{% for jail in servis.jails %}
+[{{ jail }}]
+enabled = true
+{% if servis.log is defined %}
+backend = auto
+# İkinci dosya boştur ve hep durur: servis sonradan kaldırılıp günlüğü silinirse fail2ban yine açılsın (sshd koruması düşmesin).
+logpath = {{ servis.log }}
+          /etc/fail2ban/linux-hardening-bos.log
+{% else %}
+backend = systemd
+{% endif %}
+{% for k in ['bantime', 'findtime', 'maxretry'] if servis[k] is defined %}
+{{ k }} = {{ servis[k] }}
+{% endfor %}
+{% if servis.bantime is defined %}
+bantime.increment = false
+{% endif %}
+
+{% endfor %}

@@ -48,7 +48,8 @@ def run(conn, ignoreip="", extra=None):
     """Gerçek ignoreip_bilgi.yml'yi çalıştırır; SSH_CONNECTION conn ile verilir (None = tanımsız)."""
     base = Path(tempfile.mkdtemp())
     play = [{"hosts": "localhost", "connection": "local", "gather_facts": False,
-             "vars": {"hardening_fail2ban_ignoreip": ignoreip, "hardening_fail2ban_maxretry": 5, "hardening_fail2ban_bantime": "10m", **(extra or {})},
+             "vars_files": [str(ROOT / "roles/hardening_fail2ban/vars/main.yml")],
+             "vars": {"hardening_fail2ban_level": "ozel"} | {"hardening_fail2ban_ignoreip": ignoreip, "hardening_fail2ban_maxretry": 5, "hardening_fail2ban_bantime": "10m", **(extra or {})},
              "tasks": [{"ansible.builtin.include_tasks": str(ROOT / "roles/hardening_fail2ban/tasks/ignoreip_bilgi.yml")}]}]
     (base / "t.yml").write_text(yaml.safe_dump(play), encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if k != "SSH_CONNECTION"}

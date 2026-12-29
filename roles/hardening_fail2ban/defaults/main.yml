@@ -6,6 +6,13 @@ hardening_fail2ban_enabled: true
 hardening_fail2ban_ignoreip: ""
 hardening_fail2ban_maxretry: 5
 hardening_fail2ban_bantime: 10m
+# Sıkılık: ozel (varsayılan; yukarıdaki iki değer) | hafif | dengeli | siki. Son üçü maxretry/bantime'ı YOK SAYAR (değerler: vars/main.yml).
+hardening_fail2ban_level: ozel
+# SSH dışında korunacak servisler: nginx, apache, postfix, dovecot, tekrar (bir günde 5 kez engellenen adres 1 hafta bütün portlardan engellenir).
+# Servis bu sunucuda yoksa (günlük dosyası ya da program bulunamazsa) atlanır ve NOT yazılır. Listeden çıkarılanın jail dosyası silinir.
+hardening_fail2ban_services: []
+# Yalnız `fail2ban_unban` eylemi okur: engeli kaldırılacak tek IPv4/IPv6 adresi.
+hardening_fail2ban_unban: ""
 # true (varsayılan): boş bir /etc/fail2ban/jail.local oluşturulur (Lynis DEB-0880; var olan dosyaya dokunulmaz). Davranışı değiştirmez.
 hardening_fail2ban_jail_local: true
 # false (varsayılan, warn_if): true iken (yalnızca hardening_platform=proxmox-host) Proxmox VE web arayüzü/API için ek bir fail2ban jail'i (proxmox-web) yazılır: 8006'ya yönelik

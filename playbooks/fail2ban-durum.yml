@@ -1,0 +1,9 @@
+# fail2ban durumu ve engelli adresler (salt okunur). docs/fail2ban-durum-sema.md
+- name: Fail2ban status
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Fail2ban status
+      ansible.builtin.include_role:
+        name: hardening_fail2ban
+        tasks_from: durum

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rollerde/playbooklarda kullanılan her hardening_* değişkeninin tanımlı olduğunu denetler (group_vars OLMADAN).
 
-Tanım kaynakları: roles/*/defaults/main.yml, vars/*.yml, register:, set_fact:, görev `vars:` blokları.
+Tanım kaynakları: roles/*/defaults/main.yml, roles/*/vars/main.yml, vars/*.yml, register:, set_fact:, görev `vars:` blokları.
 Bunun amacı: sshpocket gibi bir araç `-i /tmp/x.yml` ile çalıştırınca değişkenlerin tanımsız kalmamasıdır.
 """
 import re
@@ -28,6 +28,8 @@ for p in files:
     for m in re.findall(r"^\s+(hardening_[a-z0-9_]+):", text, re.M):
         defined.add(m)
 for p in ROOT.glob("roles/*/defaults/main.yml"):
+    defined |= set(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+for p in ROOT.glob("roles/*/vars/main.yml"):
     defined |= set(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
 for p in ROOT.glob("vars/*.yml"):
     defined |= set(yaml.safe_load(p.read_text(encoding="utf-8")) or {})

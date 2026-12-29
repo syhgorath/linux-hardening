@@ -13,7 +13,7 @@
   ansible.builtin.debug:
     msg: >-
       NOT (fail2ban): Bağlı olduğun adres ({{ hardening_fail2ban_ssh_connection.stdout.split() | first }}) fail2ban'dan muaf değil: art arda hatalı deneme
-      (maxretry={{ hardening_fail2ban_maxretry }}) bantime={{ hardening_fail2ban_bantime }} ban yedirir. Muaf etmek istersen hardening_fail2ban_ignoreip'e ekle.
+      (maxretry={{ hardening_fail2ban_chosen.maxretry }}) bantime={{ hardening_fail2ban_chosen.bantime }} ban yedirir. Muaf etmek istersen hardening_fail2ban_ignoreip'e ekle.
   when:
     - hardening_fail2ban_ssh_connection.rc == 0
     - hardening_fail2ban_ssh_connection.stdout.split() | length > 0

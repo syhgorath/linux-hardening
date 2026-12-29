@@ -28,7 +28,7 @@ kn = acts["access2fa_knock"]
 check("diziyi yalniz knock adimi ister: root, sonucsuz, terminalsiz", [k for k, a in m["actions"].items() if "secret_input" in a] == ["access2fa_knock"]
       and kn["secret_input"] == "knock_sequence" and kn["requires_sudo"] is True and "outputs" not in kn and not kn.get("terminal") and (ROOT / kn["cmd"]).exists())
 check("knock adimi yalniz degisken acikken kosar", [(k, a["when_var"]) for k, a in m["actions"].items() if "when_var" in a] == [("access2fa_knock", "hardening_access2fa_knock")])
-check("riskli deger sorusu yok: yalniz degistiren 2FA eylemlerinde", [k for k, x in m["actions"].items() if x.get("risk_vars") == []]
+check("riskli deger sorusu yok: yalniz degistiren 2FA ve fail2ban eylemlerinde", [k for k, x in m["actions"].items() if x.get("risk_vars") == [] and k not in ("fail2ban_apply", "fail2ban_unban")]
       == [k for k, x in acts.items() if "changes-config" in x["effects"]] and not [k for k, x in m["actions"].items() if x.get("risk_vars")])
 check("knock_disable sunucu adi ister", acts["access2fa_knock_disable"]["confirm"] == "type-server-name")
 check("apply once onizlemeyi ister", acts["access2fa_apply"]["requires"] == ["access2fa_preview"])
