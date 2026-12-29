@@ -75,6 +75,20 @@ actions:
       dir_var: hardening_scan_dir      # sshpocket verir; verilmezse kullanıcı klasörü (~/.local/share/linux-hardening/scans)
       summary: "<dir>/<host>/<tarih>/summary.json"
       findings: "bulgular.tsv"         # düz dosya adı; summary.json'ın yanında (<host>/<tarih>/) aranır. Şema: docs/bulgular-sema.md
+  # Sunucu loglarının özeti: girişler, reddedilen denemeler, sudo, engellenen adresler, duvar, servis hataları. KeyLab "Sunucu logları" sayfası okur.
+  logs:
+    cmd: "ansible-playbook playbooks/logs.yml"
+    effects: []
+    requires_sudo: true
+    confirm: none
+    warnings:
+      - "Salt okunur: sunucuya hiçbir şey yazmaz, paket kurmaz. Loglar sunucuda özetlenir."
+      - "Özet kullanıcı adları, IP adresleri ve servis hata iletileri içerir; yalnız bu bilgisayarda saklanır (dosya 0600, her okuma öncekinin yerine geçer)."
+    outputs:
+      dir_var: hardening_scan_dir      # <dir>/<host>/sunucu-loglari.tsv; şema: docs/sunucu-loglari-sema.md
+      format: keyvalue-line
+      prefix: "SSHPOCKET_RESULT linux-hardening.logs"
+      keys: [giris, red, engel, hata, birim, gun]
   preview:
     cmd: "ansible-playbook playbooks/harden.yml --check --diff"
     requires_vars: [hardening_ssh_allow_from]   # sshpocket kapısı: değişken .vars'ta boş/yoksa eylem ssh'a gitmeden reddedilir (preflight access.yml zaten durdurur); audit/rollback_*/kaldir_* etkilenmez
@@ -327,6 +341,13 @@ vars:
     group: Sistem
     type: path
     description: "Lynis raporları ve summary.json buraya yazılır (hassas veri; dizin 0700, dosyalar 0600). Verilmezse kullanıcı klasörü kullanılır (~/.local/share/linux-hardening/scans, XDG_DATA_HOME varsa onun altı), paket klasörü değil"
+  - name: hardening_logs_days
+    group: Sistem
+    type: int
+    default: 7
+    min: 1
+    max: 90
+    description: "Sunucu logları özetinin (logs eylemi) kaç günü kapsayacağı. Sunucunun günlüğü daha kısaysa olduğu kadarı okunur"
   - name: hardening_time_report
     group: Sistem
     type: bool

@@ -1,0 +1,11 @@
+# Sunucu loglarının özeti (salt okunur). docs/sunucu-loglari-sema.md
+- name: Server log summary
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Server log summary
+      ansible.builtin.include_role:
+        name: hardening_logs
+        apply:
+          tags: [always]
+      tags: [always]
