@@ -1,0 +1,9 @@
+# ufw kurallarını okur (salt okunur). docs/duvar-kurallari-sema.md
+- name: Firewall rules
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Read the firewall rules
+      ansible.builtin.include_role:
+        name: hardening_ufw
+        tasks_from: kurallar

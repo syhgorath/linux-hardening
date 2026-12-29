@@ -52,6 +52,7 @@
              + (hostvars[inventory_hostname]['ansible_ssh_common_args'].split()
                 if hostvars[inventory_hostname]['ansible_ssh_common_args'] is defined else [])
              + (hardening_verify_access_ssh_extra_args | default([]))
+             + (lookup('ansible.builtin.env', 'ANSIBLE_SSH_EXTRA_ARGS') | hardening_known_hosts_args)
              + [(hostvars[inventory_hostname]['ansible_user'] | default(hardening_verify_access_user.stdout))
                 ~ '@' ~ (hostvars[inventory_hostname]['ansible_host'] | default(inventory_hostname)),
                 'true'] }}

@@ -1,0 +1,63 @@
+# Tek ufw kuralını ekler, siler ya da değiştirir; başka hiçbir alana dokunmaz.
+# Sıra: denetle (hiçbir şey yazılmaz) → geri alma sayacını kur → yaz → YENİ SSH bağlantısını dene → sayacı kapat → kuralları yeniden oku.
+- name: Change one firewall rule
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  tasks:
+    - name: Preflight (desteklenen OS/sürüm, sürüm değişkenleri)
+      ansible.builtin.include_role:
+        name: hardening_preflight
+
+    - name: İki adımlı giriş korumaları
+      ansible.builtin.include_role:
+        name: hardening_preflight
+        tasks_from: access2fa
+
+    - name: The rollback safety net must be available and not already running
+      ansible.builtin.assert:
+        that:
+          - hardening_rollback_enabled | default(true) | bool
+          - not hardening_access2fa_armed.stat.exists
+        fail_msg: >-
+          Güvenlik duvarı kuralı geri alma sayacı olmadan değiştirilmez. Ya hardening_rollback_enabled=false ya da önceki bir değişikliğin sayacı
+          hâlâ çalışıyor (rollback_status ile bakın; onaylayın ya da süresi dolana kadar bekleyin). Hiçbir şey değiştirilmedi.
+        quiet: true
+
+    - name: Check the change against the current rules
+      ansible.builtin.include_role:
+        name: hardening_ufw
+        tasks_from: kurallar
+      vars:
+        hardening_ufw_rules_mode: denetle
+
+    - name: Arm the rollback safety net
+      ansible.builtin.include_role:
+        name: hardening_rollback
+
+    - name: Write the change
+      block:
+        - name: Change the rule
+          ansible.builtin.include_role:
+            name: hardening_ufw
+            tasks_from: kurallar
+          vars:
+            hardening_ufw_rules_mode: uygula
+      rescue:
+        - name: Restore the previous rules
+          ansible.builtin.include_role:
+            name: hardening_rollback
+            tasks_from: restore
+
+        - name: Stop with a clear message
+          ansible.builtin.fail:
+            msg: "Kural yazılamadı; önceki kurallar geri yüklendi. Neden: {{ hardening_ufw_rules_raw.stderr | default('bilinmiyor', true) }}"
+
+    - name: Verify access with a new connection and disarm the rollback
+      ansible.builtin.include_role:
+        name: hardening_verify_access
+
+    - name: Read the firewall rules
+      ansible.builtin.include_role:
+        name: hardening_ufw
+        tasks_from: kurallar
+      vars:
+        hardening_ufw_rules_result_name: firewall_change
