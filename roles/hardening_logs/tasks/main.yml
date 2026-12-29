@@ -1,0 +1,58 @@
+---
+# SALT OKUNUR: systemd günlüğü ve fail2ban.log sunucuda özetlenir (files/topla.py); sunucuya dosya yazılmaz, ham log taşınmaz.
+# Sonuç kontrolcüde <hardening_scan_dir>/<host>/sunucu-loglari.tsv (0600); her okuma öncekinin yerine geçer. Şema: docs/sunucu-loglari-sema.md
+- name: "Logs: check the number of days"
+  ansible.builtin.assert:
+    that:
+      - hardening_logs_days | string is match('^[0-9]{1,2}$')
+      - hardening_logs_days | int >= 1
+      - hardening_logs_days | int <= 90
+    fail_msg: "hardening_logs_days 1 ile 90 arasında olmalı."
+    quiet: true
+
+- name: "Logs: destination must be resolvable (HOME ya da XDG_DATA_HOME ya da hardening_scan_dir)"
+  ansible.builtin.assert:
+    that:
+      - (hardening_scan_dir | default('')) | length > 0 or lookup('ansible.builtin.env', 'XDG_DATA_HOME') | length > 0 or lookup('ansible.builtin.env', 'HOME') | length > 0
+    fail_msg: "Çıktı dizini belirlenemedi: hardening_scan_dir verin."
+    quiet: true
+  delegate_to: localhost
+  become: false
+
+- name: "Logs: summarize on the server"
+  ansible.builtin.command:
+    argv: [python3, -I, "-", "{{ hardening_logs_days | int }}"]
+    stdin: "{{ lookup('ansible.builtin.file', 'topla.py') }}"
+  register: hardening_logs_run
+  changed_when: false
+  check_mode: false
+
+- name: "Logs: resolve the destination"
+  ansible.builtin.set_fact:
+    hardening_logs_dir: >-
+      {{ (hardening_scan_dir | default('')) if (hardening_scan_dir | default('')) | length > 0
+      else (lookup('ansible.builtin.env', 'XDG_DATA_HOME') | default(lookup('ansible.builtin.env', 'HOME') ~ '/.local/share', true)) ~ '/linux-hardening/scans' }}/{{ inventory_hostname }}
+
+- name: "Logs: write the summary on the controller (0600)"
+  delegate_to: localhost
+  become: false
+  diff: false
+  block:
+    - name: "Logs: create the folder (0700)"
+      ansible.builtin.file:
+        path: "{{ hardening_logs_dir }}"
+        state: directory
+        mode: "0700"
+      changed_when: false
+    - name: "Logs: write the file"
+      ansible.builtin.copy:
+        dest: "{{ hardening_logs_dir }}/sunucu-loglari.tsv"
+        mode: "0600"
+        content: "{{ hardening_logs_run.stdout }}\n"
+      changed_when: false
+
+- name: "Logs: show the result line"
+  vars:
+    rows: "{{ hardening_logs_run.stdout_lines | map('split', '\t') | list }}"
+  ansible.builtin.debug:
+    msg: "SSHPOCKET_RESULT linux-hardening.logs {% for k in ['giris', 'red', 'engel', 'hata', 'birim'] %}{{ k }}={{ rows | selectattr(2, 'equalto', k) | map(attribute=3) | map('int') | sum }} {% endfor %}gun={{ hardening_logs_days | int }}\n"

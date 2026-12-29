@@ -6,6 +6,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 ## [Yayımlanmamış]
 
 ### Eklendi
+- **Sunucu logları özeti** (`logs` eylemi, salt okunur): SSH girişleri, reddedilen denemeler, sudo kullanımı, hesap değişiklikleri, fail2ban engelleri, ufw'nin düşürdüğü trafik ve servis hataları son `hardening_logs_days` gün (varsayılan 7) için sunucuda özetlenir; sonuç yalnız kontrolcüye yazılır (`sunucu-loglari.tsv`, 0600). sudo komutlarının argümanları alınmaz. Şema: `docs/sunucu-loglari-sema.md`.
 - **Hardening sayfasında konu kartları:** SSH girişi, güvenlik duvarı, saldırı engelleme, güncellemeler, hesaplar, çekirdek, kayıt ve Docker ayarları kendi kartında. Uygulama her zaman paketin tamamını uygular; önizlemeden sonra e/h sorulur (`ask_after_preview`).
 - **Erişim koruması kartı KeyLab'ın kurulum listesinde görünür** (`setting_cards[].catalog`). Hazırlık adımının uyarısı, knock açıkken kurduğu `knockd` ve `nftables`'ı da söyler.
 - **Port knocking kendi kurulum akışını kullanır** (`settings[].flow`): knock kurarken iki adımlı giriş kaydı adımı koşmaz ve görünmez. KeyLab'ın bu alanı tanıyan sürümü gerekir.

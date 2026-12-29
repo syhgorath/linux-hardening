@@ -1,0 +1,3 @@
+---
+# Kaç günlük kayıt özetlensin (1-90). Günlük daha kısaysa sunucuda olanı kadar okunur.
+hardening_logs_days: 7

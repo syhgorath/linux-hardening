@@ -17,7 +17,7 @@ from lib import check_eq as check  # noqa: E402
 
 
 WANT = {
-    "audit": "yes-no",
+    "audit": "yes-no", "logs": "none",
     "preview": "none",
     "apply": "yes-no",
     "pve_firewall_preview": "none",
