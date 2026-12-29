@@ -43,6 +43,8 @@ def hardening_known_hosts_args(ssh_args):
     for i, w in enumerate(words):
         value = words[i + 1] if w == "-o" and i + 1 < len(words) else w[2:] if w.startswith("-o") else ""
         name, eq, path = value.partition("=")
+        if len(path) > 2 and path[0] == path[-1] == '"':  # KeyLab boşluklu yolu tırnaklı gönderir; eski sürümü tırnaksız
+            path = path[1:-1]
         if eq and name.strip().lower() == "userknownhostsfile" and path and '"' not in path:
             out += ["-o", 'UserKnownHostsFile="%s"' % path if " " in path else "UserKnownHostsFile=" + path]
     return out

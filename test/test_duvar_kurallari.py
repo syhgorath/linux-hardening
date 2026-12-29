@@ -175,6 +175,7 @@ sys.path.insert(0, str(ROOT / "filter_plugins"))
 from hardening_net import hardening_known_hosts_args as kh  # noqa: E402
 check("known_hosts secenegi alinir, digerleri alinmaz", ["-o", "UserKnownHostsFile=/usb/known"], kh("-o ServerAliveInterval=15 -o ProxyCommand=x -o UserKnownHostsFile=/usb/known"))
 check("bosluklu yol tirnaklanir", ["-o", 'UserKnownHostsFile="/Volumes/USB DISK/known"'], kh("-o UserKnownHostsFile='/Volumes/USB DISK/known'"))
+check("tirnakli gelen bosluklu yol", ["-o", 'UserKnownHostsFile="/Volumes/USB DISK/known"'], kh("""-o 'UserKnownHostsFile="/Volumes/USB DISK/known"'"""))
 check("bitisik yazim", ["-o", "UserKnownHostsFile=/k"], kh("-oUserKnownHostsFile=/k"))
 check("bos ve bozuk deger", [[], [], []], [kh(""), kh(None), kh("-o 'x")])
 check("dogrulama gorevi bunu kullanir", True, "'ANSIBLE_SSH_EXTRA_ARGS') | hardening_known_hosts_args" in (ROOT / "roles/hardening_verify_access/tasks/main.yml").read_text(encoding="utf-8"))
