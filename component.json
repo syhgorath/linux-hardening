@@ -183,6 +183,55 @@
         ]
       }
     },
+    "firewall_status": {
+      "cmd": "ansible-playbook playbooks/duvar-durum.yml",
+      "platforms": [
+        "generic",
+        "raspberry-pi"
+      ],
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur: sunucuda hiçbir şey değişmez.",
+        "Kurallar ve dinleyen servislerin adları yalnız bu bilgisayarda saklanır (dosya 0600, her okuma öncekinin yerine geçer)."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.firewall_status",
+        "keys": [
+          "acik",
+          "kural"
+        ]
+      }
+    },
+    "firewall_change": {
+      "cmd": "ansible-playbook playbooks/duvar-kural.yml",
+      "platforms": [
+        "generic",
+        "raspberry-pi"
+      ],
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "Yalnız seçilen güvenlik duvarı kuralını değiştirir; diğer kurallara ve ayarlara dokunmaz.",
+        "Sizin SSH erişiminizi kesecek değişiklik reddedilir. Yeni bağlantı açılamazsa önceki kurallar kendiliğinden geri gelir."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.firewall_change",
+        "keys": [
+          "acik",
+          "kural"
+        ]
+      }
+    },
     "preview": {
       "cmd": "ansible-playbook playbooks/harden.yml --check --diff",
       "requires_vars": [
@@ -616,6 +665,27 @@
       "type": "list[string]",
       "default": [],
       "description": "Gelen trafikte ek açılacak portlar/kurallar (varsayılan: hepsi kapalı). Biçimler: \"443/tcp\", \"80\", \"8000:8010/tcp\" ya da kaynak kısıtlı \"from 192.0.2.5 to any port 6379 proto tcp\" (kaynak: IP, CIDR ya da any). Geçersiz girdi hiçbir rol çalışmadan reddedilir. Ansible'da sunucuya özel kurallar için hardening_ufw_extra_allow_host (grupla birleşir)"
+    },
+    {
+      "name": "hardening_ufw_rule_add",
+      "group": "Güvenlik duvarı",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız firewall_change eylemi okur: eklenecek kural. Biçim: \"allow|deny|reject|limit in|out from <adres|any> to <adres|any> port <port|baş:son|any> proto <tcp|udp|any>\", ör. \"allow in from any to any port 443 proto tcp\""
+    },
+    {
+      "name": "hardening_ufw_rule_comment",
+      "group": "Güvenlik duvarı",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız firewall_change eylemi okur: eklenecek kuralın açıklaması (en çok 60 karakter, tırnaksız)"
+    },
+    {
+      "name": "hardening_ufw_rule_delete",
+      "group": "Güvenlik duvarı",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız firewall_change eylemi okur: silinecek kuralın firewall_status çıktısındaki 12 haneli kimliği. hardening_ufw_rule_add ile birlikte verilirse kural değiştirilir"
     },
     {
       "name": "hardening_ufw_prune_ssh",

@@ -23,7 +23,8 @@ vars_ = {v["name"]: v for v in comp["vars"]}
 # ---- manifest ----
 check("platform_var = hardening_platform ve tanimli", comp.get("platform_var") == "hardening_platform" and "hardening_platform" in vars_)
 check("pve_firewall_preview/apply platforms=[proxmox-host]", all(comp["actions"][a].get("platforms") == ["proxmox-host"] for a in ("pve_firewall_preview", "pve_firewall_apply")))
-check("diger eylemlerde platforms YOK (her platformda gorunur)", all("platforms" not in a for n, a in comp["actions"].items() if not n.startswith(("pve_firewall", "access2fa_"))))
+check("ufw kurali eylemleri Proxmox disinda (orada ufw calismaz)", all(comp["actions"][a].get("platforms") == ["generic", "raspberry-pi"] for a in ("firewall_status", "firewall_change")))
+check("diger eylemlerde platforms YOK (her platformda gorunur)", all("platforms" not in a for n, a in comp["actions"].items() if not n.startswith(("pve_firewall", "access2fa_", "firewall_"))))
 check("access2fa eylemleri yalniz generic platformda", all(a.get("platforms") == ["generic"] for n, a in comp["actions"].items() if n.startswith("access2fa_")))
 pve = [n for n, v in vars_.items() if v.get("platforms") == ["proxmox-host"]]
 check("Proxmox degiskenleri platforms+group=Proxmox tasir (12: pve_apt_hold ve _packages dahil)", len(pve) == 12 and {"hardening_pve_apt_hold", "hardening_pve_apt_hold_packages"} <= set(pve) and all(vars_[n].get("group") == "Proxmox" for n in pve), pve)

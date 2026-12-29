@@ -1,0 +1,81 @@
+# ufw kuralları: varsayılan SALT OKUNUR. hardening_ufw_rules_mode=denetle|uygula (yalnız playbooks/duvar-kural.yml) tek değişikliği denetler ya da yazar;
+# geri alma sayacı ve yeni bağlantı denemesi playbook'tadır. Sonuç kontrolcüde <hardening_scan_dir>/<host>/duvar.tsv (0600). Şema: docs/duvar-kurallari-sema.md
+- name: "Firewall rules: address of this SSH session (become olmadan)"
+  ansible.builtin.command: printenv SSH_CONNECTION
+  become: false
+  register: hardening_ufw_rules_conn
+  changed_when: false
+  failed_when: false
+
+- name: "Firewall rules: {{ {'oku': 'read', 'denetle': 'check the change (nothing is written)', 'uygula': 'write the change'}[hardening_ufw_rules_mode | default('oku')] }}"
+  vars:
+    mode: "{{ hardening_ufw_rules_mode | default('oku') }}"
+    ports: "{{ [(hardening_ufw_rules_conn.stdout.split() + ['', '', '', '22'])[3]] }}"
+    own: >-
+      {{ (hardening_ufw_extra_allow + hardening_ufw_extra_allow_host) | map('regex_replace', '^', 'allow ') | list
+         + (hardening_ssh_allow_from | product(ports) | map('join', ' to any port ') | map('regex_replace', '^(.*)$', 'allow from \1 proto tcp') | list) }}
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - '-'
+      - "{{ {'is': mode, 'ssh': hardening_ufw_rules_conn.stdout, 'sil': hardening_ufw_rule_delete | string, 'ekle': hardening_ufw_rule_add | string,
+             'aciklama': hardening_ufw_rule_comment | string, 'ayar': own} | to_json }}"
+    stdin: "{{ lookup('ansible.builtin.file', 'kurallar.py') }}"
+  register: hardening_ufw_rules_raw
+  changed_when: hardening_ufw_rules_mode | default('oku') == 'uygula' and hardening_ufw_rules_raw.rc == 0
+  failed_when: false                 # neden aşağıda tek cümleyle yazılır
+
+- name: "Firewall rules: stop with the reason"
+  ansible.builtin.fail:
+    msg: "{{ {'oku': 'Kurallar okunamadı', 'denetle': 'Hiçbir şey değiştirilmedi', 'uygula': 'Yazılamadı'}[hardening_ufw_rules_mode | default('oku')] }}: {{ hardening_ufw_rules_raw.stderr | default(hardening_ufw_rules_raw.msg | default('')) | trim }}"
+  when: hardening_ufw_rules_raw.rc | default(1) != 0
+
+- name: "Firewall rules: show the change"
+  ansible.builtin.debug:
+    msg: "{{ hardening_ufw_rules_raw.stdout_lines }}"
+  when: hardening_ufw_rules_mode | default('oku') == 'denetle'
+
+- name: "Firewall rules: save the list on this computer"
+  when: hardening_ufw_rules_mode | default('oku') == 'oku'
+  block:
+    - name: "Firewall rules: destination must be resolvable (HOME ya da XDG_DATA_HOME ya da hardening_scan_dir)"
+      ansible.builtin.assert:
+        that:
+          - (hardening_scan_dir | default('')) | length > 0 or lookup('ansible.builtin.env', 'XDG_DATA_HOME') | length > 0 or lookup('ansible.builtin.env', 'HOME') | length > 0
+        fail_msg: "Çıktı dizini belirlenemedi: hardening_scan_dir verin."
+        quiet: true
+      delegate_to: localhost
+      become: false
+
+    - name: "Firewall rules: resolve the destination"
+      ansible.builtin.set_fact:
+        hardening_ufw_rules_dir: >-
+          {{ (hardening_scan_dir | default('')) if (hardening_scan_dir | default('')) | length > 0
+          else (lookup('ansible.builtin.env', 'XDG_DATA_HOME') | default(lookup('ansible.builtin.env', 'HOME') ~ '/.local/share', true)) ~ '/linux-hardening/scans' }}/{{ inventory_hostname }}
+
+    - name: "Firewall rules: create the folder (0700)"
+      ansible.builtin.file:
+        path: "{{ hardening_ufw_rules_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "Firewall rules: write the file (0600)"
+      ansible.builtin.copy:
+        dest: "{{ hardening_ufw_rules_dir }}/duvar.tsv"
+        mode: "0600"
+        content: "{{ hardening_ufw_rules_raw.stdout }}\n"
+      delegate_to: localhost
+      become: false
+      diff: false
+      changed_when: false
+
+    - name: "Firewall rules: show the result line"
+      vars:
+        rows: "{{ hardening_ufw_rules_raw.stdout_lines | map('split', '\t') | list }}"
+        active: "{{ rows | selectattr(0, 'equalto', 'meta') | selectattr(1, 'equalto', 'acik') | map(attribute=2) | first }}"
+      ansible.builtin.debug:
+        msg: "SSHPOCKET_RESULT linux-hardening.{{ hardening_ufw_rules_result_name | default('firewall_status') }} acik={{ 'true' if active == '1' else 'false' }} kural={{ rows | selectattr(0, 'equalto', 'kural') | list | length }}"

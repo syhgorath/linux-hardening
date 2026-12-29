@@ -34,3 +34,7 @@ hardening_ufw_outgoing_allow:
   - "123/udp"
   - "80/tcp"
   - "443/tcp"
+# Yalnız firewall_change eylemi (playbooks/duvar-kural.yml) okur; `apply` bunlara bakmaz. İkisi birden verilirse kural değiştirilmiş olur.
+hardening_ufw_rule_add: ""
+hardening_ufw_rule_comment: ""
+hardening_ufw_rule_delete: ""

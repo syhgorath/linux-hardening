@@ -6,6 +6,8 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 ## [Yayımlanmamış]
 
 ### Eklendi
+- **USB (taşınabilir) ve misafir kipte uygulama artık boş yere geri alınmıyor:** sondaki yeni SSH bağlantısı denemesi, KeyLab'ın kendi `known_hosts` dosyasını (`ANSIBLE_SSH_EXTRA_ARGS`) kullanmıyordu; sunucu bilgisayarın `~/.ssh/known_hosts` dosyasında yoksa deneme "Host key verification failed" ile düşüyor ve değişiklikler geri alınıyordu.
+- **`firewall_status` ve `firewall_change` eylemleri:** ufw kurallarını ve dinleyen servisleri okur; tek kural ekler, siler ya da değiştirir (`docs/duvar-kurallari-sema.md`). Bağlandığınız adresin SSH erişimini kesecek değişiklik yazılmadan reddedilir; yazıldıktan sonra yeni bir SSH bağlantısı denenir, açılamazsa önceki kurallar geri gelir. Proxmox hostunda çalışmaz; Docker'ın yayımladığı portlar ufw'den geçmediği için listede görünmez.
 - **fail2ban sıkılık düzeyi ve servis koruması:** `hardening_fail2ban_level` (`hafif`, `dengeli`, `siki`; varsayılan `ozel` = bugünkü davranış) ve `hardening_fail2ban_services` (nginx, apache, postfix, dovecot, tekrar edenler). Sunucuda olmayan servis atlanır: günlüğü bulunmayan bir jail fail2ban'ı ve SSH korumasını tümden durdururdu.
 - **`fail2ban_status`, `fail2ban_apply`, `fail2ban_unban` eylemleri:** engelli adresleri okur (`docs/fail2ban-durum-sema.md`), yalnız fail2ban ayarlarını uygular, tek adresin engelini kaldırır. "Saldırı engelleme" kartı artık paketin tamamını değil yalnız fail2ban'ı uygular.
 - **Uygulamadan sonra fail2ban'ın gerçekten çalıştığı denetlenir;** yeni ayarla açılmazsa servis jail'leri silinir, SSH koruması geri gelir ve eylem hata verir.

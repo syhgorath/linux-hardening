@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import shlex
 
 LOOPBACK = ["127.0.0.1/8", "::1"]
 
@@ -31,6 +32,23 @@ def hardening_ignoreip_effective(extra):
     return " ".join(out)
 
 
+def hardening_known_hosts_args(ssh_args):
+    """ANSIBLE_SSH_EXTRA_ARGS değerindeki UserKnownHostsFile seçenekleri, tek başına çalıştırılan ssh için bağımsız değişken listesi olarak.
+    KeyLab taşınabilir (USB) kipte known_hosts dosyasını böyle bildirir; bilinmezse yeni bağlantı denemesi 'Host key verification failed' ile düşer."""
+    try:
+        words = shlex.split(str(ssh_args or ""))
+    except ValueError:
+        return []
+    out = []
+    for i, w in enumerate(words):
+        value = words[i + 1] if w == "-o" and i + 1 < len(words) else w[2:] if w.startswith("-o") else ""
+        name, eq, path = value.partition("=")
+        if eq and name.strip().lower() == "userknownhostsfile" and path and '"' not in path:
+            out += ["-o", 'UserKnownHostsFile="%s"' % path if " " in path else "UserKnownHostsFile=" + path]
+    return out
+
+
 class FilterModule:
     def filters(self):
-        return {"hardening_ip_in_list": hardening_ip_in_list, "hardening_ignoreip_effective": hardening_ignoreip_effective}
+        return {"hardening_ip_in_list": hardening_ip_in_list, "hardening_ignoreip_effective": hardening_ignoreip_effective,
+                "hardening_known_hosts_args": hardening_known_hosts_args}
