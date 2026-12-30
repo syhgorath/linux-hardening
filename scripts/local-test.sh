@@ -11,7 +11,11 @@ ANA=$(git worktree list --porcelain | sed -n '1s/^worktree //p')   # ana kopya: 
 
 # .venv taşınmış/silinmiş bir Python'a bağlı kalmış olabilir: var mı diye değil, ÇALIŞIYOR mu diye bakılır (TEST_VENV ile başka yol verilebilir)
 for v in "${TEST_VENV:-}" "$PWD/.venv" "$ANA/.venv"; do if [ -n "$v" ] && "$v/bin/ansible-playbook" --version >/dev/null 2>&1; then VENV="$v"; break; fi; done
-[ -n "${VENV:-}" ] || die "çalışan bir .venv yok ($ANA/.venv eksik ya da bozuk). Kurulum: cd $ANA && python3 -m venv --clear .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt"
+if [ -z "${VENV:-}" ]; then
+    # python3 paketin desteklemediği yeni bir sürüm olabilir (component.json: >=3.12,<3.15): uygun olanı öner
+    PYV=""; for v in python3.14 python3.13 python3.12; do if command -v "$v" >/dev/null; then PYV="$v"; break; fi; done
+    die "çalışan bir .venv yok ($ANA/.venv eksik, bozuk ya da desteklenmeyen Python'la kurulmuş). Kurulum: cd $ANA && ${PYV:-python3.14} -m venv --clear .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt"
+fi
 export PATH="$VENV/bin:$PATH"
 
 if [ "$KIP" = quick ]; then
