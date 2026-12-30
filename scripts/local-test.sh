@@ -38,8 +38,8 @@ ZINCIR=(); KALAN=()
 for f in "${DOSYALAR[@]}"; do if grep -q 'macosx\.yml' "$f"; then ZINCIR+=("$f"); else KALAN+=("$f"); fi; done
 zincir() { local f rc=0; for f in "$@"; do bir "$f" || rc=1; done; return "$rc"; }
 zincir ${ZINCIR[@]+"${ZINCIR[@]}"} & Z=$!
-# shellcheck disable=SC2016 # $1 içteki bash'e aittir
-rc=0; printf '%s\n' "${KALAN[@]}" | xargs -P "$N" -n 1 bash -c 'bir "$1"' _ || rc=1
+rc=0
+printf '%s\n' "${KALAN[@]}" | xargs -P "$N" -n 1 bash -c "bir \"\$1\"" _ || rc=1
 wait "$Z" || rc=1
 [ "$rc" = 0 ] || die "düşen test var (yukarıda ✖)"
 echo "✓ Hepsi geçti (${SECONDS} sn)"
