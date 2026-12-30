@@ -10,10 +10,10 @@ runner: ansible           # eylemler ansible-playbook ile çalışır; inventory
 
 requires:
   control:                # komutu çalıştıran makine (Mac)
-    python: ">=3.13,<3.15"      # alt sınır: CI'da denenen en düşük sürüm; 3.15 ile kurulmuyor ve açılmıyor
+    python: ">=3.13,<3.15"      # alt sınır: CI'da denenen en düşük sürüm; 3.15 CI'da denenmiyor
     packages: [ansible-core]   # sürüm/hash: requirements.txt
   target:                 # sertleştirilen sunucu
-    python: ">=3.9"       # ansible-core 2.21 modüllerinin hedefte gerektirdiği alt sınır
+    python: ">=3.9"       # ansible-core 2.22 modüllerinin hedefte gerektirdiği alt sınır
 
 # Hedef sunucuların inventory'de yazılması gereken grup (eski 'ubuntu' grubu geçiş için kabul edilir).
 inventory_group: hardening

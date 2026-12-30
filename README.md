@@ -42,7 +42,7 @@ Eski **`ubuntu`** grubu geçiş için hâlâ kabul edilir. Desteklenen sistem/s�
 
 ## Başlangıç
 ```
-python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python 3.13–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python 3.13–3.14 (ansible-core 2.22; 3.15 henüz denenmiyor)
 cp inventory/hosts.example.yml inventory/hosts.yml   # kendi makinelerini yaz
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml

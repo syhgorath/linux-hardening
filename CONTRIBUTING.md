@@ -23,7 +23,7 @@ Proje genç ve gelişmeye açık; hata raporu, test, belge, çeviri ve kod katk�
 
 ```bash
 python3.13 -m venv .venv
-.venv/bin/pip install --require-hashes -r requirements-dev.txt     # Python 3.13–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
+.venv/bin/pip install --require-hashes -r requirements-dev.txt     # Python 3.13–3.14 (ansible-core 2.22; 3.15 henüz denenmiyor)
 export PATH="$PWD/.venv/bin:$PATH"
 test/run-all.sh                  # tüm testler (CI aynısını çalıştırır)
 test/run-all.sh summary          # adında "summary" geçen testler

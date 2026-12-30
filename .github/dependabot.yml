@@ -13,10 +13,6 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-    ignore:
-      # ansible-core 2.22'ye geçiş ayrı bir iştir (gerçek sunucuda deneme ister); o PR'da bu kural kaldırılır.
-      - dependency-name: "ansible-core"
-        versions: [">=2.22"]
     commit-message:
       prefix: "deps"
     labels:
