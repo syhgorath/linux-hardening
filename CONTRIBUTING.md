@@ -23,7 +23,7 @@ Proje genç ve gelişmeye açık; hata raporu, test, belge, çeviri ve kod katk�
 
 ```bash
 python3.13 -m venv .venv
-.venv/bin/pip install --require-hashes -r requirements-dev.txt     # Python 3.12–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
+.venv/bin/pip install --require-hashes -r requirements-dev.txt     # Python 3.13–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
 export PATH="$PWD/.venv/bin:$PATH"
 test/run-all.sh                  # tüm testler (CI aynısını çalıştırır)
 test/run-all.sh summary          # adında "summary" geçen testler
@@ -45,7 +45,7 @@ doğrular (yaklaşık 1 dk). Gerekenler: docker (macOS'ta Colima), `sshpocket-la
 - **Handler yeniden adlandırırsanız** `notify:` değerini de güncelleyin (`test_handlers.py` yakalar).
 - **Bağımlılık eklerken** `requirements.in` / `requirements-dev.in` güncelleyip hash'li dosyayı yeniden üretin:
   `pip-compile --generate-hashes --strip-extras -o requirements.txt requirements.in`.
-  Python'un **en düşük** desteklenen sürümünde (3.12) kurulumun da çalıştığını CI'daki `runtime-install` doğrular.
+  Python'un **en düşük** desteklenen sürümünde (3.13) kurulumun da çalıştığını CI'daki `runtime-install` doğrular.
 
 ## Gerçek hedef testi
 

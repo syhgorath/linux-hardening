@@ -46,7 +46,7 @@ The old **`ubuntu`** group is still accepted for a transition period. Whether a 
 
 ## Getting started
 ```
-python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python 3.12–3.14 (ansible-core 2.21 does not start on 3.15)
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python 3.13–3.14 (ansible-core 2.21 does not start on 3.15)
 cp inventory/hosts.example.yml inventory/hosts.yml   # write your own machines
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml
@@ -214,7 +214,7 @@ PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # only tests whose name con
 | `test_release_script.sh` | `scripts/release.sh`: real signing/verification, rejection cases |
 | `test_repo_hygiene.sh`, `test_ip_addresses.py` | key/token/IP leaks, package contents |
 
-CI also tries the hashed install on Python 3.12/3.13/3.14 and runs `harden.yml --check` on a real Linux runner (`linux-smoke`).
+CI also tries the hashed install on Python 3.13/3.14 and runs `harden.yml --check` on a real Linux runner (`linux-smoke`).
 
 > **Limit:** CI does not replace a live-server test; firewall/SSH changes are not applied (they would cut the runner's own connection).
 > If you change the golden files on purpose: `UPDATE_GOLDEN=1 python3 -I test/test_templates.py` and review the diff in the PR.
