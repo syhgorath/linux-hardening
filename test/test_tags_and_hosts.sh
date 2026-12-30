@@ -5,6 +5,7 @@
 . "$(dirname "$0")/lib.sh"
 PYBIN="$(command -v python3)"
 HARDEN="$ROOT/playbooks/harden.yml"; AUDIT="$ROOT/playbooks/audit.yml"
+sahte_apt "$TMP/apt"
 
 # Yerel hedefin işletim sistemi (macOS, CI'ın Ubuntu 26.04 runner'ı...) ne olursa olsun test aynı olsun diye desteklenen sürüm listesi boşaltılır:
 # preflight çalışırsa "Desteklenmeyen sistem" ile DURMALI.

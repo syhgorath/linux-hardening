@@ -6,6 +6,7 @@
 . "$(dirname "$0")/lib.sh"
 PYBIN="$(command -v python3)"
 HARDEN="$ROOT/playbooks/harden.yml"
+sahte_apt "$TMP/apt"
 
 dist="$("$PYBIN" -c 'import platform;print(platform.system())')"
 if [ "$dist" = "Linux" ]; then vf="ubuntu.yml"; else vf="macosx.yml"; fi

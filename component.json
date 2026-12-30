@@ -245,7 +245,8 @@
         "Önizleme ufw (firewall) değişikliğini göstermez: ufw komutları --check modunda çalışmaz.",
         "Önizleme servis durumunu (auditd, fail2ban başlatma) göstermez.",
         "Önizlemede dma gerçekten kurulmadığı için apt simülasyonu AIDE'nin posta bağımlılığı olarak postfix'i (ve bsd-mailx, libnsl2 vb.) 'yeni paket' gösterebilir. Gerçek uygulamada dma önce kurulur ve postfix gelmez.",
-        "Erişim kaybı korumaları (hardening_ssh_allow_from, kaynak IP, root kontrolü) önizlemede de çalışır ve durdurabilir."
+        "Erişim kaybı korumaları (hardening_ssh_allow_from, kaynak IP, root kontrolü) önizlemede de çalışır ve durdurabilir.",
+        "Sunucunun paket listesi eski ya da boşsa önizleme onu yeniler (apt-get update); paket kurmaz, ayar değiştirmez."
       ]
     },
     "apply": {
