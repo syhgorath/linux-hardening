@@ -2210,7 +2210,6 @@
       "id": "erisim_koruma",
       "label": "Erişim koruması",
       "icon": "🔐",
-      "catalog": true,
       "description": "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır.",
       "flow": [
         "access2fa_prepare",
