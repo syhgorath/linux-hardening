@@ -51,7 +51,7 @@ check("sunucu betigi ya menude bildirilir ya pakete girmez (ikisi birden degil)"
 print("-- kart ve akis")
 card = next(c for c in m["setting_cards"] if c["id"] == "erisim_koruma")
 check("akis sirasi: hazirlik, kayit, dizi, onizleme, uygulama, onay", card["flow"] == ["access2fa_prepare", "access2fa_enroll", "access2fa_knock", "access2fa_preview", "access2fa_apply", "access2fa_confirm"], str(card["flow"]))
-check("kart kurulum listesinde gorunur", card.get("catalog") is True and [c["id"] for c in m["setting_cards"] if c.get("catalog")] == ["erisim_koruma"])
+check("erisim karti yalniz kendi sayfasinda", not [c["id"] for c in m["setting_cards"] if c.get("catalog")])
 check("hazirlik uyarisi kurdugu butun paketleri soyler", all(x in acts["access2fa_prepare"]["warnings"][0] for x in
       sum((yaml.safe_load((ROOT / "roles/hardening_access2fa/defaults/main.yml").read_text(encoding="utf-8"))[k] for k in ("hardening_access2fa_packages", "hardening_access2fa_knock_packages")), [])))
 cs = {s["id"]: s for s in m["settings"] if s["card"] == "erisim_koruma"}

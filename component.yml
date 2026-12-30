@@ -1615,7 +1615,6 @@ setting_cards:
   - id: erisim_koruma
     label: "Erişim koruması"
     icon: "🔐"
-    catalog: true                      # KeyLab'ın kurulum listesinde de görünür
     description: "Telefondaki doğrulama kodu ve isteğe bağlı port knocking. Önce kod kurulup onaylanır, knock ikinci bir Kur ile açılır. Sorunda sağlayıcı konsolundan kapatılır."
     flow: [access2fa_prepare, access2fa_enroll, access2fa_knock, access2fa_preview, access2fa_apply, access2fa_confirm]
     summary:
