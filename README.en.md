@@ -46,7 +46,7 @@ The old **`ubuntu`** group is still accepted for a transition period. Whether a 
 
 ## Getting started
 ```
-python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python 3.13–3.14 (ansible-core 2.21 does not start on 3.15)
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hashed, Python 3.13–3.14 (ansible-core 2.22; 3.15 is not tested yet)
 cp inventory/hosts.example.yml inventory/hosts.yml   # write your own machines
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml

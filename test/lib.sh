@@ -33,3 +33,12 @@ ap() {
 # Gecici dizin (cikista silinir)
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# apt'siz test makinesinde (macOS) harden.yml'in "Paket listesi" adımı için sahte apt-cache/apt-get: her paketin adayı var, yenileme gerekmez.
+sahte_apt() { # hedef klasör
+  mkdir -p "$1"
+  printf '#!/bin/sh\necho "  Candidate: 1.0"\n' > "$1/apt-cache"
+  printf '#!/bin/sh\nexit 0\n' > "$1/apt-get"
+  chmod +x "$1/apt-cache" "$1/apt-get"
+  export PATH="$1:$PATH"
+}

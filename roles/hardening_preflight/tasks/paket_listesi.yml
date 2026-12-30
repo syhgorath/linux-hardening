@@ -1,0 +1,42 @@
+---
+# Paket listesi (apt) boş ya da eskiyse, paket kuran roller "No package matching 'dma' is available" ile durur (yeni kurulmuş ya da uzun süre güncellenmemiş
+# sunucu; gerçek VM bulgusu 2026-12-30). Liste yalnız açık alanların kuracağı bir paketin adayı YOKSA yenilenir: `apt-get update`, ayar değiştirmez, paket kurmaz.
+# Önizlemede (--check) de gerçekten çalışır; yoksa önizleme burada durur ve uygulamaya hiç geçilemez.
+- name: Packages the enabled areas will install
+  ansible.builtin.set_fact:
+    hardening_preflight_packages: >-
+      {{ (['cron'] if hardening_base_enabled | default(true) | bool else [])
+      + (['dma'] if (hardening_base_enabled | default(true) | bool) and hardening_platform | default('generic') != 'proxmox-host' else [])
+      + (['libpam-pwquality', 'libpam-tmpdir'] if hardening_auth_enabled | default(true) | bool else [])
+      + (['apparmor-utils'] if hardening_apparmor_enabled | default(true) | bool else [])
+      + (['auditd'] if hardening_auditd_enabled | default(true) | bool else [])
+      + (['fail2ban'] if hardening_fail2ban_enabled | default(true) | bool else [])
+      + (['aide'] if hardening_aide_enabled | default(true) | bool else [])
+      + (['ufw'] if (hardening_ufw_enabled | default(true) | bool) and hardening_platform | default('generic') != 'proxmox-host' else []) }}
+
+# LC_ALL=C: apt-cache çıktısı sunucunun diline göre çevrilir ("Candidate:" bulunamazdı).
+- name: Look for packages without an install candidate (read-only)
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      for p in {{ hardening_preflight_packages | join(' ') }}; do
+        c=$(apt-cache policy "$p" | awk '/Candidate:/{print $2}')
+        case "$c" in ""|"(none)") echo "$p" ;; esac
+      done
+    executable: /bin/bash
+  environment:
+    LC_ALL: C
+  register: hardening_preflight_missing
+  changed_when: false
+  check_mode: false
+
+# Komut modülü bilerek: apt modülü --check'te listeyi yenilemez; ayrıca erişilemeyen TEK bir ek depo koşuyu durdurmaz (apt-get uyarıp 0 döner).
+- name: Refresh the apt package lists (paket listesi eski ya da boş)  # noqa: command-instead-of-module
+  ansible.builtin.command: apt-get update
+  register: hardening_preflight_apt_update
+  retries: 3
+  delay: 5
+  until: hardening_preflight_apt_update.rc == 0
+  changed_when: false
+  check_mode: false
+  when: hardening_preflight_missing.stdout | trim | length > 0

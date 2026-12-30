@@ -64,6 +64,14 @@
           tags: [ufw, ssh]
       tags: [ufw, ssh]
       when: hardening_run_access_guards | bool
+    # Paket listesi eski ya da boşsa rollerden önce yenilenir (önizlemede de). Erişim korumalarından SONRA: onlar durduracaksa sunucuya dokunulmaz.
+    - name: Paket listesi
+      ansible.builtin.include_role:
+        name: hardening_preflight
+        tasks_from: paket_listesi
+        apply:
+          tags: [base, auth, apparmor, auditd, fail2ban, aide, ufw]
+      tags: [base, auth, apparmor, auditd, fail2ban, aide, ufw]
   roles:
     - { role: hardening_base, tags: [base], when: hardening_base_enabled | default(true) | bool }
     - { role: hardening_auth, tags: [auth], when: hardening_auth_enabled | default(true) | bool }
