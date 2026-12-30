@@ -42,7 +42,7 @@ Eski **`ubuntu`** grubu geçiş için hâlâ kabul edilir. Desteklenen sistem/s�
 
 ## Başlangıç
 ```
-python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python 3.12–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt   # hash'li, Python 3.13–3.14 (ansible-core 2.21, 3.15 ile açılmıyor)
 cp inventory/hosts.example.yml inventory/hosts.yml   # kendi makinelerini yaz
 source .venv/bin/activate
 ansible-playbook playbooks/audit.yml
@@ -215,7 +215,7 @@ PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # adı "summary" içerenler
 | `test_release_script.sh` | `scripts/release.sh`: gerçek imzalama/doğrulama, reddedilme senaryoları |
 | `test_repo_hygiene.sh`, `test_ip_addresses.py` | Anahtar/token/IP sızıntısı, paket içeriği |
 
-CI ayrıca Python 3.12/3.13/3.14'te hash'li kurulumu dener ve gerçek bir Linux'ta (`linux-smoke`) `harden.yml --check` çalıştırır.
+CI ayrıca Python 3.13/3.14'te hash'li kurulumu dener ve gerçek bir Linux'ta (`linux-smoke`) `harden.yml --check` çalıştırır.
 
 > **Sınır:** CI canlı sunucu testi yerine geçmez; firewall/SSH değişiklikleri uygulanmaz (runner'ın kendi bağlantısını keserdi).
 > Golden dosyaları bilerek değiştirirseniz: `UPDATE_GOLDEN=1 python3 -I test/test_templates.py` ve farkı PR'da inceleyin.
