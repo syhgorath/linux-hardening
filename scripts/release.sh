@@ -56,14 +56,15 @@ tar -xzOf "$ARCHIVE" "linux-hardening-$VERSION/component.json" 2>/dev/null \
     | "$PY" -I -c 'import json, sys; d = json.load(sys.stdin); sys.exit(0 if d["id"] == "linux-hardening" and d["version"] == sys.argv[1] else 1)' "$VERSION" \
     || die "pakette component.json yok ya da id/version etiketle ($VERSION) uyuşmuyor"
 # listeyi önce al: boru + grep -q pipefail altında eşleşmeyi kaçırabilirdi (SC2337)
-if grep -qE "^linux-hardening-$VERSION/(\.github/|test/|scripts/(check-consistency|make-component-json|release)|scans/|\.gitattributes)" <<<"$(tar -tzf "$ARCHIVE")"; then
+if grep -qE "^linux-hardening-$VERSION/(\.github/|test/|scripts/(check-consistency|make-component-json|release|local-test)|scans/|\.gitarc\.json|\.gitattributes)" <<<"$(tar -tzf "$ARCHIVE")"; then
     die "pakette geliştirme dosyaları var (.gitattributes export-ignore kontrol edin)"
 fi
 
 ssh-keygen -Y sign -f "$KEY" -n "$NS" "$ARCHIVE"
 
 # Yayından önce kendi doğrulamamız: özel anahtardan türetilen public key ile, aynı principal/ad alanıyla
-PUB=$(ssh-keygen -y -f "$KEY" | cut -d' ' -f1,2)
+# (release-gitarc.sh koşusunda anahtar tek anahtarlı geçici ajandadır; passphrase'i ikinci kez sormamak için oradan okunur)
+if [ "${RELEASE_AGENT:-}" = 1 ]; then PUB=$(ssh-add -L | head -n1 | cut -d' ' -f1,2); else PUB=$(ssh-keygen -y -f "$KEY" | cut -d' ' -f1,2); fi
 SIGNERS=$(mktemp)
 trap 'rm -f "$SIGNERS"' EXIT
 printf '%s namespaces="%s" %s\n' "$ID" "$NS" "$PUB" > "$SIGNERS"

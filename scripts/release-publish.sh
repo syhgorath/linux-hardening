@@ -99,6 +99,8 @@ if [ "$YES" = 0 ]; then
     [ "$ans" = "y" ] || [ "$ans" = "Y" ] || die "iptal edildi"
 fi
 
+# Süreli koşuda (release-gitarc.sh) vakit azaldıysa etiketten ÖNCE dur: yarım yayın kalmasın
+if [ -n "${RELEASE_DEADLINE:-}" ] && [ "$(date +%s)" -gt "$RELEASE_DEADLINE" ]; then die "kalan süre yayını bitirmeye yetmeyebilir; etiket atılmadı, hiçbir şey yayımlanmadı. Yeniden deneyin ya da terminalde release-publish.sh çalıştırın"; fi
 if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     git tag -a "$TAG" -m "linux-hardening $VERSION"
 fi
