@@ -83,3 +83,11 @@ LH_SIGNING_KEY=~/.ssh/<anahtar> scripts/release-publish.sh              # onay i
 Önce şunları denetler ve **herhangi biri tutmazsa durur** (etiket atılmadan ÖNCE): `main` dalında ve temiz mi, `HEAD` `origin/main` ile aynı mı, `CHANGELOG.md` başlığı var mı, Release zaten var mı,
 etiket başka bir commit'i mi gösteriyor, tutarlılık betiği ve `component.json` güncel mi (PyYAML'lı Python: `LH_PYTHON` ya da `.venv`), `main` CI'ı bu commit için yeşil mi (`gh`).
 Sonra etiketi atıp iter, `release.sh`'i çalıştırır, Release'i CHANGELOG'daki `[sürüm]` bölümüyle açar ve GitHub'ın verdiği özetleri yerel dosyalarla karşılaştırır (uyuşmazsa hata verir).
+
+### GitArc düğmeleriyle
+Depodaki `.gitarc.json`, GitArc'ın iki bölümünü bu depoya bağlar:
+
+- **Test:** `scripts/local-test.sh` (`quick` ya da `full`). Elle de koşar. CI'ın yerini tutmaz.
+- **Release > özel betik:** `scripts/release-gitarc.sh`. Önce "Deneme" açık koşun (varsayılan), sonra kapatıp yayımlayın. Passphrase macOS penceresinde bir kez sorulur. Sürüm, `VERSION` ile aynı yazılmalıdır; `VERSION` ve `CHANGELOG.md` önce sürüm PR'ıyla yükselir.
+
+GitArc'ın **"Tag & GitHub Release"** eylemini bu depoda kullanmayın: imzalı dosyaları yüklemeden Release açar, paket indeksi de güncellenmez. GitArc koşuyu 120 saniyede keser; vakit azaldıysa betik etiket atmadan durur, o zaman terminaldeki komutu kullanın.

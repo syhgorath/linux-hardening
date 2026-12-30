@@ -7,6 +7,9 @@ scripts/check-consistency.py export-ignore
 scripts/make-component-json.py export-ignore
 scripts/release.sh export-ignore
 scripts/release-publish.sh export-ignore
+scripts/release-gitarc.sh export-ignore
+scripts/local-test.sh export-ignore
+.gitarc.json export-ignore
 scans export-ignore
 docs/RELEASING.md export-ignore
 test export-ignore
