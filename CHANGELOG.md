@@ -5,14 +5,12 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 
 ## [Yayımlanmamış]
 
-### Eklendi
-- **Hesaplar: `users_status` ve `users_change` eylemleri** (`docs/kullanicilar-sema.md`): hesapları, yönetici yetkisini, SSH anahtarlarının parmak izlerini ve son girişi okur; tek hesap ekler, kilitler, açar ya da siler, SSH anahtarı ekler ya da çıkarır, yönetici yetkisi verir ya da alır. Bağlanılan hesap, onun anahtarı ve son yönetici korunur. Kilit SSH anahtarıyla girişi de durdurur; silinen hesabın dosyaları kalır.
-
 ## [0.14.0] - 2026-12-31
 
 KeyLab 4.0.17 ya da üstü gerekir: 4.0.16 ve öncesi bu sürümün bildirimini tanımaz.
 
 ### Eklendi
+- **Hesaplar: `users_status` ve `users_change` eylemleri** (`docs/kullanicilar-sema.md`): hesapları, yönetici yetkisini, SSH anahtarlarının parmak izlerini ve son girişi okur; tek hesap ekler, kilitler, açar ya da siler, SSH anahtarı ekler ya da çıkarır, yönetici yetkisi verir ya da alır. Bağlanılan hesap, onun anahtarı ve son yönetici korunur. Kilit SSH anahtarıyla girişi de durdurur; silinen hesabın dosyaları kalır.
 - **Bütün ayarlar konu kartlarında:** eskiden yalnız Değişkenler ekranında duran 110 değişkenin okunur adı ve alt başlığı var; KeyLab'ın ayar pencerelerinde (temel ayarlar ve "Gelişmiş") görünür. Yeni kartlar: **Sistem ve geri alma**, yalnız Proxmox sunucusunda **Proxmox**. Değişken adları, varsayılanlar ve davranış değişmedi. KeyLab'ın yeni sürümü gerekir; eskisi bu alanları yok sayar.
 - **USB (taşınabilir) ve misafir kipte uygulama artık boş yere geri alınmıyor:** sondaki yeni SSH bağlantısı denemesi, KeyLab'ın kendi `known_hosts` dosyasını (`ANSIBLE_SSH_EXTRA_ARGS`) kullanmıyordu; sunucu bilgisayarın `~/.ssh/known_hosts` dosyasında yoksa deneme "Host key verification failed" ile düşüyor ve değişiklikler geri alınıyordu.
 - **`firewall_status` ve `firewall_change` eylemleri:** ufw kurallarını ve dinleyen servisleri okur; tek kural ekler, siler ya da değiştirir (`docs/duvar-kurallari-sema.md`). Bağlandığınız adresin SSH erişimini kesecek değişiklik yazılmadan reddedilir; yazıldıktan sonra yeni bir SSH bağlantısı denenir, açılamazsa önceki kurallar geri gelir. Proxmox hostunda çalışmaz; Docker'ın yayımladığı portlar ufw'den geçmediği için listede görünmez.
