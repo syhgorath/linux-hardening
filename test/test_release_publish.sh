@@ -103,6 +103,7 @@ expect_not_contains "  sshpocket reposuna dokunmaz (components.lock yazilmaz)" "
 echo "-- indeks adimi (sahte index-publish.sh)"
 fresh; out=$(pub --yes); log=$(cat "$FAKE_INDEX_LOG" 2>/dev/null)
 expect_contains "  indeks: id, surum, depo, arsiv ve imza iletildi" "$log" "linux-hardening $V sahip/depo --archive dist/linux-hardening-$V.tar.gz --sig dist/linux-hardening-$V.tar.gz.sig --yes"
+expect_contains "  indeks: asgari KeyLab surumu iletildi (eski KeyLab onermesin)" "$log" "--requires-sshpocket 4.0.17"
 expect_contains "  indeks: imza anahtari LH_SIGNING_KEY'den aktarildi (yalniz yol)" "$log" "KEY=$KEY"
 expect_contains "  indeks: push SIZDE notu" "$out" "push SİZDE"
 expect_contains "  components.lock satiri artik 'gerekmez' der" "$out" "GEREKMEZ"

@@ -1,0 +1,23 @@
+# Tek hesap değişikliği; başka hiçbir ayara dokunmaz. Bağlanılan hesap ve onun kullanılan anahtarı betikte korunur,
+# bu yüzden geri alma sayacı kurulmaz. Sıra: denetle (hiçbir şey yazılmaz) → yaz ve sunucudan doğrula → hesapları yeniden oku.
+- name: Change one account
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Check the change against the current accounts
+      ansible.builtin.include_role:
+        name: hardening_users
+      vars:
+        hardening_users_mode: denetle
+
+    - name: Write the change
+      ansible.builtin.include_role:
+        name: hardening_users
+      vars:
+        hardening_users_mode: uygula
+
+    - name: Read the accounts
+      ansible.builtin.include_role:
+        name: hardening_users
+      vars:
+        hardening_users_result_name: users_change

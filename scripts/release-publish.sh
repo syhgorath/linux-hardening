@@ -35,6 +35,8 @@ VERSION=$(tr -d '[:space:]' < VERSION)
 TAG="v$VERSION"
 ARCHIVE="dist/linux-hardening-$VERSION.tar.gz"
 PKG_ID="linux-hardening"
+# Bu paketin istediği asgari KeyLab sürümü: imzalı indekse yazılır, daha eski KeyLab bu paket sürümünü ÖNERMEZ. Bildirime yeni alan/eylem türü eklenince artırın.
+MIN_KEYLAB="4.0.17"
 INDEX_PUBLISH="${SSHPOCKET_INDEX_DIR:-$HOME/Developer/sshpocket-index}/scripts/index-publish.sh"
 SUMOF() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
@@ -82,7 +84,7 @@ echo "  3) gh release create $TAG $ARCHIVE $ARCHIVE.sig --title $TAG --notes-fil
 echo "  4) yüklenen dosyaların SHA-256 özetini yerel dosyalarla karşılaştır"
 echo "  5) components.lock için SHA-256 ve imzalayıcı satırını yazdır (bilgi; normal sürümde GEREKMEZ, indeks halleder; sshpocket reposuna DOKUNULMAZ)"
 if [ "$NOINDEX" = 0 ]; then
-    echo "  6) indeks: $INDEX_PUBLISH $PKG_ID $VERSION <sahip/depo> --archive $ARCHIVE --sig $ARCHIVE.sig --yes  (yerel commit, push sizde)"
+    echo "  6) indeks: $INDEX_PUBLISH $PKG_ID $VERSION <sahip/depo> --archive $ARCHIVE --sig $ARCHIVE.sig --yes --requires-sshpocket $MIN_KEYLAB  (yerel commit, push sizde)"
 else
     echo "  6) indeks: ATLANACAK (--no-index)"
 fi
@@ -90,7 +92,7 @@ if [ "$DRY" = 1 ]; then
     if [ "$NOINDEX" = 0 ]; then
         # İndeks betiğinin kendi --dry-run'ı: yazmaz. Paket henüz üretilmediği için arşiv/imza verilmez. Hata deneme çalıştırmasını bozmaz.
         echo "  -- indeks betiği --dry-run:"
-        "$INDEX_PUBLISH" --dry-run "$PKG_ID" "$VERSION" "$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo '<sahip/depo>')" 2>&1 | sed 's/^/     /' || true
+        "$INDEX_PUBLISH" --dry-run "$PKG_ID" "$VERSION" "$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo '<sahip/depo>')" --requires-sshpocket "$MIN_KEYLAB" 2>&1 | sed 's/^/     /' || true
     fi
     echo "[dry-run] hiçbir şey yapılmadı."; exit 0
 fi
@@ -131,17 +133,17 @@ if [ "$NOINDEX" = 0 ]; then
     echo "-- 6) indeks"
     INDEX_SIGNING_KEY="${INDEX_SIGNING_KEY:-${PAKET_SIGNING_KEY:-${LH_SIGNING_KEY:-}}}"
     if [ -n "$INDEX_SIGNING_KEY" ]; then export INDEX_SIGNING_KEY; else unset INDEX_SIGNING_KEY; fi
-    "$INDEX_PUBLISH" "$PKG_ID" "$VERSION" "$REPO" --archive "$ARCHIVE" --sig "$ARCHIVE.sig" --yes || INDEX_RC=$?
+    "$INDEX_PUBLISH" "$PKG_ID" "$VERSION" "$REPO" --archive "$ARCHIVE" --sig "$ARCHIVE.sig" --yes --requires-sshpocket "$MIN_KEYLAB" || INDEX_RC=$?
 fi
 echo ""
 echo "✅ $TAG yayımlandı ve yüklenen dosyaların özeti yerelle aynı."
 echo "components.lock (bilgi; normal sürümde GEREKMEZ, indeks halleder): sürüm $VERSION, SHA-256 $(SUMOF "$ARCHIVE")"
 grep -E '^  .* namespaces=' "$OUT" || true
 if [ "$NOINDEX" = 1 ]; then
-    echo "UYARI: indeks adımı atlandı (--no-index). İndeksi sonra güncellemek için: $INDEX_PUBLISH $PKG_ID $VERSION $REPO"
+    echo "UYARI: indeks adımı atlandı (--no-index). İndeksi sonra güncellemek için: $INDEX_PUBLISH $PKG_ID $VERSION $REPO --requires-sshpocket $MIN_KEYLAB"
 elif [ "$INDEX_RC" != 0 ]; then
     echo "HATA: indeks adımı başarısız (çıkış $INDEX_RC). Release YAYIMLANDI ve geçerli; geri alınmadı." >&2
-    echo "Tek başına yeniden çalıştırın (idempotent): $INDEX_PUBLISH $PKG_ID $VERSION $REPO --archive $ARCHIVE --sig $ARCHIVE.sig --yes" >&2
+    echo "Tek başına yeniden çalıştırın (idempotent): $INDEX_PUBLISH $PKG_ID $VERSION $REPO --archive $ARCHIVE --sig $ARCHIVE.sig --yes --requires-sshpocket $MIN_KEYLAB" >&2
     exit 1
 else
     echo "İndeks güncellendi (yerel commit): push SİZDE, indeks deposundaki komutu çalıştırın."

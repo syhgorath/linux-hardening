@@ -23,6 +23,8 @@ WANT = {
     "fail2ban_unban": "yes-no",
     "firewall_status": "none",
     "firewall_change": "yes-no",
+    "users_status": "none",
+    "users_change": "yes-no",
     "preview": "none",
     "apply": "yes-no",
     "pve_firewall_preview": "none",

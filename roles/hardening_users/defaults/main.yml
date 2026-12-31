@@ -1,0 +1,10 @@
+# Yalnız users_change eylemi (playbooks/hesap-degistir.yml) okur; `apply` bunlara bakmaz. Boş gelir, KeyLab her değişiklikten sonra siler.
+# islem: ekle | anahtar_ekle | anahtar_sil | sudo_ver | sudo_al | kilitle | ac | sil
+hardening_user_op: ""
+hardening_user_name: ""
+# ekle ve anahtar_ekle: açık anahtar satırı (.pub). Özel anahtar reddedilir.
+hardening_user_key: ""
+# anahtar_sil: users_status çıktısındaki SHA256 parmak izi
+hardening_user_key_id: ""
+# yalnız ekle: hesap yönetici (sudo grubu) olsun mu
+hardening_user_sudo: false

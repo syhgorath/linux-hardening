@@ -1,0 +1,8 @@
+# Hesapları, yönetici yetkisini ve SSH anahtarlarını okur (salt okunur). docs/kullanicilar-sema.md
+- name: Accounts
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Read the accounts
+      ansible.builtin.include_role:
+        name: hardening_users
