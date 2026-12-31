@@ -1,0 +1,35 @@
+# Tek Ubuntu Server VM'i açar. Var olan VM'lere dokunmaz, hiçbir VM'i silmez. Sıra: denetle → parola sor → aç ve başlat → yeniden oku.
+# Parola ikinci oyunda sorulur: denetim başarısızsa hiç sorulmaz.
+- name: Check the request
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  tasks:
+    - name: Check the request
+      ansible.builtin.include_role:
+        name: hardening_vm
+      vars:
+        hardening_vm_mode: denetle
+
+- name: Create the virtual machine
+  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
+  gather_facts: false
+  vars_prompt:
+    - name: hardening_vm_password
+      prompt: "Yeni VM'in parolası (sudo ve konsol için, en az 12 karakter, yazarken görünmez)"
+      private: true
+      confirm: true
+      unsafe: true                     # parolada {{ olabilir: şablon sayılmaz
+  tasks:
+    - name: Create and start
+      ansible.builtin.include_role:
+        name: hardening_vm
+      vars:
+        hardening_vm_mode: kur
+
+    - name: Read the virtual machines
+      ansible.builtin.include_role:
+        name: hardening_vm
+      vars:
+        hardening_vm_mode: oku
+        hardening_vm_password: ""
+        hardening_vm_result_name: vm_create

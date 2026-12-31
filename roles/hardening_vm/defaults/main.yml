@@ -1,0 +1,6 @@
+# Yalnız vm_create ve vm_finish eylemleri okur; `apply` bunlara bakmaz. Boş gelir, KeyLab her işlemden sonra siler. Biçim: docs/sanal-makine-sema.md
+hardening_vm_spec: ""
+# VM'e konacak SSH açık anahtarı (tür ve gövde, açıklamasız)
+hardening_vm_key: ""
+# vm_finish: kurulumu tamamlanacak VM'in numarası
+hardening_vm_id: ""

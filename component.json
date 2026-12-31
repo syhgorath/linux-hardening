@@ -279,6 +279,88 @@
         ]
       }
     },
+    "vm_status": {
+      "cmd": "ansible-playbook playbooks/vm-durum.yml",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur: Proxmox'ta hiçbir şey değişmez.",
+        "VM adları, adresleri ve depo boşlukları yalnız bu bilgisayarda saklanır (dosya 0600, her okuma öncekinin yerine geçer)."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.vm_status",
+        "keys": [
+          "vm",
+          "keylab",
+          "tamamlanacak"
+        ]
+      }
+    },
+    "vm_create": {
+      "cmd": "ansible-playbook playbooks/vm-olustur.yml",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "requires_vars": [
+        "hardening_vm_spec",
+        "hardening_vm_key"
+      ],
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "Yeni bir VM açar ve başlatır; var olan VM'lere dokunmaz. Yeni VM'in parolası terminalde sorulur, yalnız özeti ayar ISO'suna yazılır.",
+        "Kurulum, Proxmox konsolunda bir kez yes yazılmasını bekler. Bitince VM kendini kapatır."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.vm_create",
+        "keys": [
+          "vm",
+          "keylab",
+          "tamamlanacak"
+        ]
+      }
+    },
+    "vm_finish": {
+      "cmd": "ansible-playbook playbooks/vm-tamamla.yml",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "requires_vars": [
+        "hardening_vm_id"
+      ],
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "Yalnız KeyLab'ın açtığı VM'e dokunur: açar, kurulum ISO'larını çıkarır ve ayar ISO'sunu siler.",
+        "VM'in açılması birkaç dakika sürebilir."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.vm_finish",
+        "keys": [
+          "vm",
+          "keylab",
+          "tamamlanacak"
+        ]
+      }
+    },
     "preview": {
       "cmd": "ansible-playbook playbooks/harden.yml --check --diff",
       "requires_vars": [
@@ -784,6 +866,36 @@
       "type": "bool",
       "default": false,
       "description": "Yalnız users_change eylemi okur: true ise eklenen hesap yönetici (sudo grubu) olur"
+    },
+    {
+      "name": "hardening_vm_spec",
+      "group": "Proxmox",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "type": "string",
+      "default": "",
+      "description": "Yalnız vm_create eylemi okur: açılacak VM, `ad=web1 cekirdek=2 …` biçiminde (docs/sanal-makine-sema.md)"
+    },
+    {
+      "name": "hardening_vm_key",
+      "group": "Proxmox",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "type": "string",
+      "default": "",
+      "description": "Yalnız vm_create eylemi okur: VM'e konacak SSH açık anahtarı (tür ve gövde). Özel anahtar reddedilir"
+    },
+    {
+      "name": "hardening_vm_id",
+      "group": "Proxmox",
+      "platforms": [
+        "proxmox-host"
+      ],
+      "type": "string",
+      "default": "",
+      "description": "Yalnız vm_finish eylemi okur: kurulumu tamamlanacak VM'in numarası"
     },
     {
       "name": "hardening_ufw_prune_ssh",

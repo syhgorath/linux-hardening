@@ -5,6 +5,9 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 
 ## [Yayımlanmamış]
 
+### Eklendi
+- **Proxmox'ta yeni sanal makine: `vm_status`, `vm_create`, `vm_finish` eylemleri** (`docs/sanal-makine-sema.md`): Ubuntu Server VM'ini ayrı bölümlerle (LVM) açar ve kurulumu otomatik yapar. Parola terminalde sorulur, SSH yalnız anahtarla açılır. Var olan VM'lere dokunmaz, VM silmez. Gerçek Proxmox'ta henüz denenmedi.
+
 ## [0.14.0] - 2026-12-31
 
 KeyLab 4.0.17 ya da üstü gerekir: 4.0.16 ve öncesi bu sürümün bildirimini tanımaz.
