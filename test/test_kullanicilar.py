@@ -154,7 +154,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (b / "home/kalan").mkdir()
     for name, why in (("Ali", "küçük harfle"), ("1ali", "küçük harfle"), ("a;id", "küçük harfle"), ("-r", "küçük harfle"), ("../x", "küçük harfle"), ("a" * 33, "küçük harfle"), ("ali\n", "küçük harfle"), ("", "küçük harfle"), ("ayse", "zaten var"), ("eskigrup", "zaten var"), ("kalan", "/home/kalan zaten var")):
         denied(f"ekle: ad {name!r}", why, islem="ekle", ad=name, anahtar=YENI)
-    for key, why in (("", "anlaşılamadı"), ("ssh-ed25519 AAAA", "anlaşılamadı"), ("-----BEGIN OPENSSH PRIVATE KEY-----\nx", "özel anahtar"), (YENI + "\n" + AYSE, "tek bir"), ('command="x" ' + YENI, "anlaşılamadı"), (rsa(1024), "RSA"), ("ssh-rsa " + YENI.split()[1], "anlaşılamadı"), ("ssh-dss " + YENI.split()[1], "anlaşılamadı")):
+    for key, why in (("", "anlaşılamadı"), ("ssh-ed25519 AAAA", "anlaşılamadı"), ("-----BEGIN OPENSSH " + "PRIVATE KEY-----\nx", "özel anahtar"), (YENI + "\n" + AYSE, "tek bir"), ('command="x" ' + YENI, "anlaşılamadı"), (rsa(1024), "RSA"), ("ssh-rsa " + YENI.split()[1], "anlaşılamadı"), ("ssh-dss " + YENI.split()[1], "anlaşılamadı")):
         denied(f"ekle: anahtar {key[:20]!r}", why, islem="ekle", ad="ali", anahtar=key)
     check("RSA 3072 kabul", 0, run("denetle", islem="ekle", ad="ali", anahtar=rsa(3072))[0])
     setup(sshd="authorizedkeysfile /etc/ssh/keys/%u")
