@@ -5,6 +5,9 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 
 ## [Yayımlanmamış]
 
+### Eklendi
+- **Hesaplar: `users_status` ve `users_change` eylemleri** (`docs/kullanicilar-sema.md`): hesapları, yönetici yetkisini, SSH anahtarlarının parmak izlerini ve son girişi okur; tek hesap ekler, kilitler, açar ya da siler, SSH anahtarı ekler ya da çıkarır, yönetici yetkisi verir ya da alır. Bağlanılan hesap, onun anahtarı ve son yönetici korunur. Kilit SSH anahtarıyla girişi de durdurur; silinen hesabın dosyaları kalır.
+
 ## [0.14.0] - 2026-12-31
 
 KeyLab 4.0.17 ya da üstü gerekir: 4.0.16 ve öncesi bu sürümün bildirimini tanımaz.

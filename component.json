@@ -232,6 +232,53 @@
         ]
       }
     },
+    "users_status": {
+      "cmd": "ansible-playbook playbooks/hesap-durum.yml",
+      "effects": [],
+      "requires_sudo": true,
+      "confirm": "none",
+      "warnings": [
+        "Salt okunur: sunucuda hiçbir şey değişmez.",
+        "Hesap adları, son giriş zamanları ve SSH anahtarlarının parmak izleri yalnız bu bilgisayarda saklanır (dosya 0600, her okuma öncekinin yerine geçer). Parola bilgisi okunmaz."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.users_status",
+        "keys": [
+          "hesap",
+          "yonetici",
+          "kilitli"
+        ]
+      }
+    },
+    "users_change": {
+      "cmd": "ansible-playbook playbooks/hesap-degistir.yml",
+      "requires_vars": [
+        "hardening_user_op",
+        "hardening_user_name"
+      ],
+      "effects": [
+        "changes-config"
+      ],
+      "requires_sudo": true,
+      "confirm": "yes-no",
+      "risk_vars": [],
+      "warnings": [
+        "Yalnız seçilen hesabı değiştirir; sertleştirme ayarlarına dokunmaz.",
+        "KeyLab'ın bağlandığı hesap ve son yönetici hesap kilitlenemez, silinemez. Kilitlenen hesabın açık oturumları kapanır; silinen hesabın dosyaları sunucuda kalır."
+      ],
+      "outputs": {
+        "dir_var": "hardening_scan_dir",
+        "format": "keyvalue-line",
+        "prefix": "SSHPOCKET_RESULT linux-hardening.users_change",
+        "keys": [
+          "hesap",
+          "yonetici",
+          "kilitli"
+        ]
+      }
+    },
     "preview": {
       "cmd": "ansible-playbook playbooks/harden.yml --check --diff",
       "requires_vars": [
@@ -702,6 +749,41 @@
       "type": "string",
       "default": "",
       "description": "Yalnız firewall_change eylemi okur: silinecek kuralın firewall_status çıktısındaki 12 haneli kimliği. hardening_ufw_rule_add ile birlikte verilirse kural değiştirilir"
+    },
+    {
+      "name": "hardening_user_op",
+      "group": "Hesaplar",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız users_change eylemi okur: ekle, anahtar_ekle, anahtar_sil, sudo_ver, sudo_al, kilitle, ac ya da sil"
+    },
+    {
+      "name": "hardening_user_name",
+      "group": "Hesaplar",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız users_change eylemi okur: değişecek hesabın adı"
+    },
+    {
+      "name": "hardening_user_key",
+      "group": "Hesaplar",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız users_change eylemi okur: eklenecek SSH açık anahtarı (.pub satırı). Özel anahtar reddedilir"
+    },
+    {
+      "name": "hardening_user_key_id",
+      "group": "Hesaplar",
+      "type": "string",
+      "default": "",
+      "description": "Yalnız users_change eylemi okur: silinecek anahtarın users_status çıktısındaki SHA256 parmak izi"
+    },
+    {
+      "name": "hardening_user_sudo",
+      "group": "Hesaplar",
+      "type": "bool",
+      "default": false,
+      "description": "Yalnız users_change eylemi okur: true ise eklenen hesap yönetici (sudo grubu) olur"
     },
     {
       "name": "hardening_ufw_prune_ssh",
@@ -2266,7 +2348,7 @@
       "id": "hesaplar",
       "label": "Hesaplar ve sudo",
       "icon": "👤",
-      "description": "Parola kuralları ve yönetici yetkisi."
+      "description": "Sunucudaki hesaplar, SSH anahtarları, yönetici yetkisi ve parola kuralları."
     },
     {
       "id": "cekirdek",

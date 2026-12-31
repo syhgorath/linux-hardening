@@ -1,0 +1,89 @@
+# Hesaplar: varsayılan SALT OKUNUR. hardening_users_mode=denetle|uygula (yalnız playbooks/hesap-degistir.yml) tek değişikliği denetler ya da yazar.
+# Sonuç kontrolcüde <hardening_scan_dir>/<host>/kullanicilar.tsv (0600). Şema ve kurallar: docs/kullanicilar-sema.md
+- name: "Accounts: login user (become olmadan)"
+  ansible.builtin.command: id -un
+  become: false
+  register: hardening_users_me
+  changed_when: false
+  check_mode: false
+
+# Bağlanılan anahtar silinmesin: parmak izi kontrolcüdeki dosyadan okunur (parola sorulmaz). Bulunamazsa bu hesabın BÜTÜN anahtarları korunur.
+- name: "Accounts: fingerprint of the key used for this connection"
+  ansible.builtin.command:
+    argv: [ssh-keygen, -l, -E, sha256, -f, "{{ hostvars[inventory_hostname]['ansible_ssh_private_key_file'] | default(hostvars[inventory_hostname]['ansible_private_key_file'] | default('')) | expanduser }}"]
+    stdin: ""
+  delegate_to: localhost
+  become: false
+  register: hardening_users_key
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: hostvars[inventory_hostname]['ansible_ssh_private_key_file'] | default(hostvars[inventory_hostname]['ansible_private_key_file'] | default('')) | length > 0
+
+- name: "Accounts: {{ {'oku': 'read', 'denetle': 'check the change (nothing is written)', 'uygula': 'write the change'}[hardening_users_mode | default('oku')] }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -I
+      - '-'
+      - "{{ {'is': hardening_users_mode | default('oku'), 'ben': hardening_users_me.stdout,
+             'benim_anahtar': hardening_users_key.stdout | default('') | regex_search('SHA256:[A-Za-z0-9+/]{43}') | default('', true),
+             'islem': hardening_user_op | string, 'ad': hardening_user_name | string, 'anahtar': hardening_user_key | string,
+             'parmakizi': hardening_user_key_id | string, 'sudo': hardening_user_sudo | bool} | to_json }}"
+    stdin: "{{ lookup('ansible.builtin.file', 'kullanicilar.py') }}"
+  register: hardening_users_raw
+  changed_when: hardening_users_mode | default('oku') == 'uygula' and hardening_users_raw.rc == 0
+  failed_when: false                 # neden aşağıda tek cümleyle yazılır
+
+- name: "Accounts: stop with the reason"
+  ansible.builtin.fail:
+    msg: "{{ {'oku': 'Hesaplar okunamadı', 'denetle': 'Hiçbir şey değiştirilmedi', 'uygula': 'Yazılamadı'}[hardening_users_mode | default('oku')] }}: {{ hardening_users_raw.stderr | default(hardening_users_raw.msg | default('')) | trim }}"
+  when: hardening_users_raw.rc | default(1) != 0
+
+- name: "Accounts: show the change"
+  ansible.builtin.debug:
+    msg: "{{ hardening_users_raw.stdout_lines }}"
+  when: hardening_users_mode | default('oku') == 'denetle' or (hardening_users_mode | default('oku') == 'uygula' and hardening_users_raw.stdout | length > 0)
+
+- name: "Accounts: save the list on this computer"
+  when: hardening_users_mode | default('oku') == 'oku'
+  block:
+    - name: "Accounts: destination must be resolvable (HOME ya da XDG_DATA_HOME ya da hardening_scan_dir)"
+      ansible.builtin.assert:
+        that:
+          - (hardening_scan_dir | default('')) | length > 0 or lookup('ansible.builtin.env', 'XDG_DATA_HOME') | length > 0 or lookup('ansible.builtin.env', 'HOME') | length > 0
+        fail_msg: "Çıktı dizini belirlenemedi: hardening_scan_dir verin."
+        quiet: true
+      delegate_to: localhost
+      become: false
+
+    - name: "Accounts: resolve the destination"
+      ansible.builtin.set_fact:
+        hardening_users_dir: >-
+          {{ (hardening_scan_dir | default('')) if (hardening_scan_dir | default('')) | length > 0
+          else (lookup('ansible.builtin.env', 'XDG_DATA_HOME') | default(lookup('ansible.builtin.env', 'HOME') ~ '/.local/share', true)) ~ '/linux-hardening/scans' }}/{{ inventory_hostname }}
+
+    - name: "Accounts: create the folder (0700)"
+      ansible.builtin.file:
+        path: "{{ hardening_users_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "Accounts: write the file (0600)"
+      ansible.builtin.copy:
+        dest: "{{ hardening_users_dir }}/kullanicilar.tsv"
+        mode: "0600"
+        content: "{{ hardening_users_raw.stdout }}\n"
+      delegate_to: localhost
+      become: false
+      diff: false
+      changed_when: false
+
+    - name: "Accounts: show the result line"
+      vars:
+        people: "{{ hardening_users_raw.stdout_lines | map('split', '\t') | selectattr(0, 'equalto', 'hesap') | selectattr(3, 'equalto', 'kisi') | list }}"
+      ansible.builtin.debug:
+        msg: "SSHPOCKET_RESULT linux-hardening.{{ hardening_users_result_name | default('users_status') }} hesap={{ people | length }} yonetici={{ people | selectattr(4, 'equalto', 'tam') | list | length }} kilitli={{ people | selectattr(7, 'equalto', '1') | list | length }}"
