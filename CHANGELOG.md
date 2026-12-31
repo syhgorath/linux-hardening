@@ -5,6 +5,10 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 
 ## [Yayımlanmamış]
 
+## [0.14.0] - 2026-12-31
+
+KeyLab 4.0.17 ya da üstü gerekir: 4.0.16 ve öncesi bu sürümün bildirimini tanımaz.
+
 ### Eklendi
 - **Bütün ayarlar konu kartlarında:** eskiden yalnız Değişkenler ekranında duran 110 değişkenin okunur adı ve alt başlığı var; KeyLab'ın ayar pencerelerinde (temel ayarlar ve "Gelişmiş") görünür. Yeni kartlar: **Sistem ve geri alma**, yalnız Proxmox sunucusunda **Proxmox**. Değişken adları, varsayılanlar ve davranış değişmedi. KeyLab'ın yeni sürümü gerekir; eskisi bu alanları yok sayar.
 - **USB (taşınabilir) ve misafir kipte uygulama artık boş yere geri alınmıyor:** sondaki yeni SSH bağlantısı denemesi, KeyLab'ın kendi `known_hosts` dosyasını (`ANSIBLE_SSH_EXTRA_ARGS`) kullanmıyordu; sunucu bilgisayarın `~/.ssh/known_hosts` dosyasında yoksa deneme "Host key verification failed" ile düşüyor ve değişiklikler geri alınıyordu.
@@ -38,6 +42,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `rollback_status`: arm'dan sonra sunucu yeniden başlatıldıysa `remaining_seconds` artık `unknown` (zamanlayıcı açılışta baştan sayarken eski bitiş zamanından hesaplanan kısa değer gösteriliyordu; kod okumasıyla bulundu).
 
 ### Değişti
+- **`scripts/release-publish.sh` indekse asgari KeyLab sürümünü yazar** (`requires_sshpocket`, 4.0.17): eski KeyLab bu sürümü önermez.
 - **Python 3.12 desteği kalktı:** paket eylemlerini çalıştıran bilgisayarda Python 3.13 ya da 3.14 gerekir (`brew install python@3.13`). Yönetilen sunucudaki Python etkilenmez.
 - **GitArc ile yerel test ve yayın** (geliştirici aracı): `.gitarc.json` GitArc'ın Test ve Release düğmelerini `scripts/local-test.sh` ile `scripts/release-gitarc.sh` betiklerine bağlar. Yayın varsayılan olarak denemedir; imza passphrase'i ayrı pencerede bir kez sorulur, süre yetmeyecekse etiket atılmaz. Bu dosyalar pakete girmez.
 - Kontrol makinesinde Python **3.15 kabul edilmiyor** (`>=3.13,<3.15`): paket 3.15 ile henüz denenmiyor. KeyLab uygun bir Python varsa onu seçer, yoksa hangi sürümün gerektiğini yazar.
