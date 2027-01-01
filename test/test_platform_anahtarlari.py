@@ -24,10 +24,11 @@ vars_ = {v["name"]: v for v in comp["vars"]}
 check("platform_var = hardening_platform ve tanimli", comp.get("platform_var") == "hardening_platform" and "hardening_platform" in vars_)
 check("pve_firewall_preview/apply platforms=[proxmox-host]", all(comp["actions"][a].get("platforms") == ["proxmox-host"] for a in ("pve_firewall_preview", "pve_firewall_apply")))
 check("ufw kurali eylemleri Proxmox disinda (orada ufw calismaz)", all(comp["actions"][a].get("platforms") == ["generic", "raspberry-pi"] for a in ("firewall_status", "firewall_change")))
-check("diger eylemlerde platforms YOK (her platformda gorunur)", all("platforms" not in a for n, a in comp["actions"].items() if not n.startswith(("pve_firewall", "access2fa_", "firewall_"))))
+check("diger eylemlerde platforms YOK (her platformda gorunur)", all("platforms" not in a for n, a in comp["actions"].items() if not n.startswith(("pve_firewall", "access2fa_", "firewall_", "vm_"))))
+check("sanal makine eylemleri yalniz Proxmox'ta", [n for n, a in comp["actions"].items() if n.startswith("vm_") and a.get("platforms") == ["proxmox-host"]] == ["vm_status", "vm_create", "vm_finish"])
 check("access2fa eylemleri yalniz generic platformda", all(a.get("platforms") == ["generic"] for n, a in comp["actions"].items() if n.startswith("access2fa_")))
 pve = [n for n, v in vars_.items() if v.get("platforms") == ["proxmox-host"]]
-check("Proxmox degiskenleri platforms+group=Proxmox tasir (12: pve_apt_hold ve _packages dahil)", len(pve) == 12 and {"hardening_pve_apt_hold", "hardening_pve_apt_hold_packages"} <= set(pve) and all(vars_[n].get("group") == "Proxmox" for n in pve), pve)
+check("Proxmox degiskenleri platforms+group=Proxmox tasir (15: pve_apt_hold, _packages ve vm_* dahil)", len(pve) == 15 and {"hardening_pve_apt_hold", "hardening_pve_apt_hold_packages"} <= set(pve) and all(vars_[n].get("group") == "Proxmox" for n in pve), pve)
 check("hardening_pve_* degiskenlerinin hepsi platformlu", all(vars_[n].get("platforms") for n in vars_ if n.startswith("hardening_pve_")), [n for n in vars_ if n.startswith("hardening_pve_") and not vars_[n].get("platforms")])
 check("platformlu hicbir degisken required degil", not any(v.get("required") for v in vars_.values() if v.get("platforms")))
 check("ortak degiskenlere platforms eklenmemis (hardening_ssh_allow_from, hardening_platform)", "platforms" not in vars_["hardening_ssh_allow_from"] and "platforms" not in vars_["hardening_platform"])

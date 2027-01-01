@@ -1,0 +1,66 @@
+# Proxmox sanal makinesi: varsayılan SALT OKUNUR. hardening_vm_mode=denetle|kur (playbooks/vm-olustur.yml), bitir (playbooks/vm-tamamla.yml).
+# İstek stdin'de betiğin başına eklenir, görev no_log'dur: parola komut satırına, çıktıya ve sunucunun günlüğüne yazılmaz. Nedenler ayrı görevde gösterilir.
+- name: "VM: {{ {'oku': 'read', 'denetle': 'check the request (nothing is written)', 'kur': 'create and start', 'bitir': 'finish the installation'}[hardening_vm_mode | default('oku')] }}"
+  ansible.builtin.command:
+    argv: [python3, -I, '-']
+    stdin: |-
+      ISTEK = {{ {'is': hardening_vm_mode | default('oku'), 'istek': hardening_vm_spec | string, 'anahtar': hardening_vm_key | string,
+                  'no': hardening_vm_id | string, 'parola': hardening_vm_password | default('', true) | string} | to_json | to_json }}
+      {{ lookup('ansible.builtin.file', 'sanal_makine.py') }}
+  register: hardening_vm_raw
+  changed_when: hardening_vm_mode | default('oku') in ['kur', 'bitir'] and hardening_vm_raw.rc | default(1) == 0
+  failed_when: false                 # neden aşağıda tek cümleyle yazılır
+  no_log: true
+
+- name: "VM: stop with the reason"
+  ansible.builtin.fail:
+    msg: "{{ {'oku': 'Sanal makineler okunamadı', 'denetle': 'Hiçbir şey yapılmadı', 'kur': 'Kurulamadı', 'bitir': 'Tamamlanamadı'}[hardening_vm_mode | default('oku')] }}: {{ hardening_vm_raw.stderr | default(hardening_vm_raw.msg | default(''), true) | trim }}"
+  when: hardening_vm_raw.rc | default(1) != 0
+
+- name: "VM: show what happened"
+  ansible.builtin.debug:
+    msg: "{{ hardening_vm_raw.stdout_lines }}"
+  when: hardening_vm_mode | default('oku') != 'oku'
+
+- name: "VM: save the list on this computer"
+  when: hardening_vm_mode | default('oku') == 'oku'
+  block:
+    - name: "VM: destination must be resolvable (HOME ya da XDG_DATA_HOME ya da hardening_scan_dir)"
+      ansible.builtin.assert:
+        that:
+          - (hardening_scan_dir | default('')) | length > 0 or lookup('ansible.builtin.env', 'XDG_DATA_HOME') | length > 0 or lookup('ansible.builtin.env', 'HOME') | length > 0
+        fail_msg: "Çıktı dizini belirlenemedi: hardening_scan_dir verin."
+        quiet: true
+      delegate_to: localhost
+      become: false
+
+    - name: "VM: resolve the destination"
+      ansible.builtin.set_fact:
+        hardening_vm_dir: >-
+          {{ (hardening_scan_dir | default('')) if (hardening_scan_dir | default('')) | length > 0
+          else (lookup('ansible.builtin.env', 'XDG_DATA_HOME') | default(lookup('ansible.builtin.env', 'HOME') ~ '/.local/share', true)) ~ '/linux-hardening/scans' }}/{{ inventory_hostname }}
+
+    - name: "VM: create the folder (0700)"
+      ansible.builtin.file:
+        path: "{{ hardening_vm_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: "VM: write the file (0600)"
+      ansible.builtin.copy:
+        dest: "{{ hardening_vm_dir }}/sanal-makineler.tsv"
+        mode: "0600"
+        content: "{{ hardening_vm_raw.stdout }}\n"
+      delegate_to: localhost
+      become: false
+      diff: false
+      changed_when: false
+
+    - name: "VM: show the result line"
+      vars:
+        machines: "{{ hardening_vm_raw.stdout_lines | map('split', '\t') | selectattr(0, 'equalto', 'vm') | list }}"
+      ansible.builtin.debug:
+        msg: "SSHPOCKET_RESULT linux-hardening.{{ hardening_vm_result_name | default('vm_status') }} vm={{ machines | length }} keylab={{ machines | rejectattr(5, 'equalto', 'yabanci') | list | length }} tamamlanacak={{ machines | selectattr(5, 'equalto', 'tamamla') | list | length }}"

@@ -17,6 +17,9 @@ KARTSIZ = {
     "hardening_user_key": "KeyLab doldurur (users_change)",
     "hardening_user_key_id": "KeyLab doldurur (users_change)",
     "hardening_user_sudo": "KeyLab doldurur (users_change)",
+    "hardening_vm_spec": "KeyLab doldurur (vm_create)",
+    "hardening_vm_key": "KeyLab doldurur (vm_create)",
+    "hardening_vm_id": "KeyLab doldurur (vm_finish)",
     "hardening_fail2ban_unban": "KeyLab doldurur (fail2ban_unban)",
     "hardening_remove_items": "yalnız kaldırma eylemleri",
     "hardening_remove_restore_from": "yalnız kaldırma eylemleri",
@@ -34,6 +37,6 @@ adlar = [(v["card"], v["label"]) for v in m["vars"] if v.get("card")] + [(s["car
 check("ayni kartta iki ayar ayni adi tasimaz", sorted({a for a in adlar if adlar.count(a) > 1}), [])
 pve = {v["name"] for v in m["vars"] if v.get("platforms") == ["proxmox-host"]}
 check("Proxmox degiskenleri yalniz Proxmox kartinda", sorted(v for v in pve if v not in {s["var"] for s in m["settings"] if s["card"] == "proxmox"}
-      and next(x for x in m["vars"] if x["name"] == v).get("card") != "proxmox"), [])
+      and next(x for x in m["vars"] if x["name"] == v).get("card") != "proxmox" and v not in KARTSIZ), [])
 print("TAMAM" if not lib.fails else f"BASARISIZ: {lib.fails}")
 sys.exit(1 if lib.fails else 0)
