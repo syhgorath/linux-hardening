@@ -173,7 +173,6 @@ PATH="$PWD/.venv/bin:$PATH" test/run-all.sh summary  # adı "summary" içerenler
 | `test_sudo_role.py` | sudoers drop-in: `visudo -cf` ile doğrulanır (üretilen içerik gerçek `visudo` ile), `become` denemesi, başarısızlıkta temizlik, `NOPASSWD` yok |
 | `test_fail2ban_profil.py` | fail2ban sıkılık düzeyleri, servis jail'leri (olmayan servis atlanır), sahte `fail2ban-client` ile durum okuma ve engel kaldırma |
 | `test_kullanicilar.py` | hesapları okuma ve değiştirme (sahte `useradd`, `usermod`, `sudo`); bağlanılan hesabın, anahtarının ve son yöneticinin korunması, özel anahtarın reddi, bağ tuzağı |
-| `test_sanal_makine.py` | Proxmox'ta VM açma ve tamamlama (sahte `pvesh`, `qm`, `openssl`); parolanın gizliliği, başka VM'in ve var olan dosyaların korunması |
 | `test_duvar_kurallari.py` | güvenlik duvarı kurallarını okuma ve tek kural değiştirme (sahte `ufw`); kendi SSH erişimini kesecek değişikliğin reddi |
 | `test_kart_yerleri.py` | her değişkenin KeyLab ayar penceresinde bir yeri, adı ve alt başlığı var; kartsız kalanlar nedeniyle yazılı |
 | `test_logs.py` | Sunucu logları özeti: sahte `journalctl`/`systemctl` ile toplama, sudo argümanlarının ve ad olmayan değerlerin aktarılmaması, rolün yazdığı dosya ve izinleri |

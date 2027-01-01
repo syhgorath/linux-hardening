@@ -1,8 +1,0 @@
-# Proxmox'taki sanal makineleri ve yeni VM için gerekenleri okur (salt okunur). docs/sanal-makine-sema.md
-- name: Virtual machines
-  hosts: "{{ ['hardening', 'ubuntu'] | select('in', groups) | join(':') or 'hardening' }}"
-  gather_facts: false
-  tasks:
-    - name: Read the virtual machines
-      ansible.builtin.include_role:
-        name: hardening_vm
